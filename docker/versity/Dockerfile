@@ -1,13 +1,16 @@
-# Official Versity Gateway v1.11.0 (Apache-2.0), unmodified source and dependencies.
+# Official Versity Gateway v1.11.0 (Apache-2.0), only go.mod and go.sum patched.
 # Pin the Go security update by digest and the release source by verified commit.
 # Keep this stage identical in app/backend/Dockerfile so the build cache is shared.
-FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS versitygw-build
+FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS versitygw-build
 ARG VERSITYGW_COMMIT=e42ae7ab8107201e64e52ee024824e8cab3683b3
 WORKDIR /src
 RUN git init -q . \
     && git fetch -q --depth 1 https://github.com/versity/versitygw.git "$VERSITYGW_COMMIT" \
     && git checkout -q FETCH_HEAD \
     && test "$(git rev-parse HEAD)" = "$VERSITYGW_COMMIT"
+COPY docker/versity/versitygw-v1.11.0-security.patch /tmp/security.patch
+RUN git apply --index --check --unidiff-zero /tmp/security.patch \
+    && git apply --index --unidiff-zero /tmp/security.patch
 ENV CGO_ENABLED=0 GOFLAGS=-mod=readonly GOTOOLCHAIN=local
 RUN go mod verify \
     && cd cmd/versitygw \

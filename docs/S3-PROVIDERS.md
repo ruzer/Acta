@@ -38,11 +38,21 @@ El esquema todavía conserva el valor **MINIO** de registros históricos, leído
 
 ## VersityGW
 
-El default compila la release oficial **1.11.0**, commit `e42ae7ab8107201e64e52ee024824e8cab3683b3`, con **Go 1.27.4** fijado por digest. No se modifica código ni dependencias upstream: `golang.org/x/net` v0.62.0 ya está incluido y se retira el parche local de 1.8.0. LICENSE/NOTICE se conservan íntegros, verificados contra la nueva release; ver [modificaciones del build](../docker/versity/UPSTREAM-MODIFICATIONS) e [inventario de licencias](STORAGE-DEPENDENCY-LICENSES.csv).
+Acta compila por defecto la versión oficial **1.11.0**, commit `e42ae7ab8107201e64e52ee024824e8cab3683b3`, con **Go 1.27.5** fijado por digest. Acta v0.12.1 conserva el código del proveedor y aplica un [parche](../docker/versity/versitygw-v1.11.0-security.patch) a `go.mod` y `go.sum`. Conserva LICENSE y NOTICE. Consulta los [cambios de compilación](../docker/versity/UPSTREAM-MODIFICATIONS) y el [inventario de licencias](STORAGE-DEPENDENCY-LICENSES.csv).
 
 La misma etapa de compilación se usa en `docker/versity/Dockerfile` y `app/backend/Dockerfile` (aprovisionamiento). El backend de aplicación no recibe ese binario ni las credenciales root. Se conservan el wrapper sin privilegios, POSIX con metadata sidecar, IAM local, política por prefijo y healthcheck `/_health` más `HeadBucket`. No cambia la API de Acta ni la configuración S3. Single-host no es HA.
 
 Correcciones: Go 1.27.3 resuelve **GO-2026-6809 / CVE-2026-111943** (`crypto/x509`) y Go 1.27.4 resuelve **GO-2026-6859** (`net/http`, caída del servidor HTTP/1 por una condición de carrera con `MaxBytesReader`; `govulncheck` la marcaba en el binario). VersityGW 1.9.0 corrige **GHSA-7qcr-88c3-f9p7** (path traversal mediante uploadId y borrado múltiple) y **GHSA-5gjv-3vhq-4chv** (cuerpos chunked sin consumir y reutilización de conexiones). El despliegue estándar no activa keepalive ni usa multipart; eso limita el alcance probado, pero no justifica conservar una versión afectada. El gate `govulncheck` sigue siendo obligatorio y no certifica ausencia de todas las vulnerabilidades de aplicación o del sistema operativo.
+
+### Compilación de Acta 0.12.1 — 2026-12-14
+
+Con Go 1.27.4, la verificación del binario señaló GO-2026-7037, GO-2026-7038,
+GO-2026-7039, GO-2026-7049, GO-2026-7051 y GO-2026-7052. Con Go 1.27.5
+seguía señalando [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) en
+`golang.org/x/net` 0.62.0. Ambas imágenes pasan a 0.64.0 junto con los módulos
+requeridos `x/crypto` 0.60.0, `x/sync` 0.25.0, `x/sys` 0.50.0 y `x/text` 0.44.0.
+El ajuste se aplica sobre el commit fijado y conserva `go mod verify` y
+`-mod=readonly`. Al cambiar de versión del proveedor, revisa si todavía hace falta.
 
 ### Aviso de módulo no invocado — 2026-11-21
 
@@ -62,7 +72,7 @@ afectado de `x/crypto` en `v0.58.1-0.20261009181718-2f1f834330b2`.
 Esa versión [separa OpenPGP en otro módulo](https://go.dev/issue/81227);
 no repara OpenPGP: el módulo independiente continúa sin versión corregida.
 
-**Decisión propuesta para el propietario:** conservar el proveedor sin parches
+**Propuesta histórica del 21 de noviembre.** Se propuso conservar el proveedor sin parches
 locales ni exclusiones del escáner y revisar este aviso a más tardar el
 **2026-12-05**, o antes si cambia su alcance. Evaluar una release oficial de
 VersityGW que incorpore el módulo corregido, con el contrato S3 y la persistencia
@@ -74,8 +84,8 @@ los resultados anteriores no lo cubren.
 
 Release oficial del 2026-11-06; tag verificado en el commit
 `e42ae7ab8107201e64e52ee024824e8cab3683b3`, fecha UTC del commit
-`2026-11-06T22:51:18Z`. Su `go.mod` exige Go 1.26.0: se usa Go 1.27.4
-fijado por digest, sin modificar fuente ni dependencias del proveedor.
+`2026-11-06T22:51:18Z`. Su `go.mod` exige Go 1.26.0. En el ensayo original se usó Go 1.27.4
+fijado por digest, con las dependencias originales del proveedor.
 
 Las [notas oficiales](https://github.com/versity/versitygw/releases/tag/v1.11.0)
 describen limpieza de sidecars multipart, correcciones de carreras POSIX al subir

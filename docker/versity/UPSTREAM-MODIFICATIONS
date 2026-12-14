@@ -8,10 +8,13 @@ The binary shipped in this project's images is built from official release
 v1.11.0, commit e42ae7ab8107201e64e52ee024824e8cab3683b3 of
 https://github.com/versity/versitygw.
 
- 1. No upstream source or dependency manifest is modified. Release v1.11.0 already
-    includes golang.org/x/net v0.62.0; the former v1.8.0 dependency patch is removed.
- 2. The compiler is Go 1.27.4, using golang:1.27.4-bookworm pinned to image-index
-    digest sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34.
+ 1. No upstream application source is modified. Acta applies
+    docker/versity/versitygw-v1.11.0-security.patch to go.mod and go.sum
+    for GO-2026-7051. It updates golang.org/x/net from v0.62.0 to v0.64.0,
+    x/crypto to v0.60.0, x/sync to v0.25.0, x/sys to v0.50.0 and x/text
+    to v0.44.0. The patch records checksums from the verified module update.
+ 2. The compiler is Go 1.27.5, using golang:1.27.5-bookworm pinned to image-index
+    digest sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f.
     This includes the crypto/x509 fix for GO-2026-6809 (CVE-2026-111943) and the
     net/http fix for GO-2026-6859.
  3. Version metadata identifies v1.11.0, the commit above and its UTC commit time.

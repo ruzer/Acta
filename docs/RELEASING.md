@@ -25,8 +25,10 @@ las actualizaciones de dependencias, sus licencias y las imágenes indicadas en 
 incluidos estos cambios, y su propio CI antes de etiquetar.
 
 Se prepara PATCH sin cambios de contrato, variables o esquema. Comprueba que
-Compose y CI usen PostgreSQL 18.7 y que la imagen de Go 1.27.4 coincida por
-digest en los dos Dockerfile y en CI. Las imágenes de Node pasan a 26.14.0.
+Compose y CI usen PostgreSQL 18.7 y que la imagen de Go 1.27.5 coincida por
+digest en las dos etapas de VersityGW y en CI. Las dos etapas deben aplicar el
+mismo [ajuste de dependencias](../docker/versity/UPSTREAM-MODIFICATIONS)
+para compilar con `x/net` 0.64.0. Las imágenes de Node pasan a 26.14.0.
 Se conservan las 14 migraciones. Actualizar frontend/backend juntos, con respaldo
 verificado, mismos secretos y volúmenes, y recarga de pestañas. Los diseños #175,
 #176 y #177 siguen sin aprobar ni implementar; la Fase 2 de #183 queda fuera.
