@@ -403,3 +403,46 @@ AuditEvent conserva todas sus filas previas y admite eventos nuevos. Las otras
 responseDueAt. No se sustituyó ni extendió la sesión anterior. Estos resultados
 son de un fixture pequeño y caché local: no acreditan datos institucionales,
 capacidad, dispositivos físicos, lectores de pantalla ni otros hosts.
+
+## Ensayo del 2026-12-14 — dependencias de v0.12.1
+
+En macOS ARM64 con Docker y Chromium se actualizó la base v0.12.0
+(`a16d3ee0b7eda30fb8fd065e468b7503d4f40b6e`) a la candidata
+`c811387066e613577d6e987d2bb7c9eaa7036417`. El commit posterior solo registra
+estos resultados. Se usaron dos proyectos locales con puertos y redes propios.
+Se detuvo el origen antes de levantar el destino.
+
+El primer arranque de la base falló antes de cargar datos. La preparación del
+laboratorio había dejado los archivos versionados en modo 600. En la imagen,
+`/opt/start.mjs` pertenecía a root y el usuario de almacenamiento no podía
+leerlo. Se retiró ese entorno y se restablecieron los permisos de Git en las
+copias de prueba. Se verificó la lectura como usuario 1000 en ambas imágenes
+de base, con el archivo en modo 644. La configuración privada conservó el modo
+600. No se alteraron el producto ni los controles de salud.
+
+Se completó una sola actualización con datos ficticios mediante
+[`upgrade-rehearsal.mjs`](../scripts/upgrade-rehearsal.mjs). La preparación
+creó cinco cuentas e importó 300 preguntas en 12 temas por CSV. Se publicaron
+cinco preguntas y quedaron 295 en borrador.
+
+| Comprobación | Resultado local |
+| --- | --- |
+| Base con PostgreSQL 18.6 | Arranque en 24,35 s y preparación en 13,57 s |
+| Respaldo y verificación | 20,10 s y 0,29 s. Nueve archivos verificados, con tamaños, SHA-256, lectura de tar y firma del volcado |
+| Actualización a PostgreSQL 18.7 | 28,44 s con caché. Se conservaron los nombres y fechas de creación de los siete volúmenes |
+| Restauración con v0.12.0 | 33,74 s en siete volúmenes nuevos. Los avisos de configuración correspondieron al puerto, origen y redes propios del destino |
+| Actualización del destino restaurado | 37,48 s con caché. PostgreSQL 18.7 |
+| Migraciones | `prisma migrate status` encontró las mismas 14 en la base y las dos instalaciones actualizadas, sin pendientes |
+| Verificación de ambas rutas | 10,45 s en el origen actualizado y 10,65 s en el destino actualizado. Sesión previa válida, nuevo acceso y cierre, invitación, evidencia e informe HTML y PDF comprobados |
+
+Los ocho recuentos coincidieron en la base, la actualización, la restauración y
+la actualización de la copia. Había 14 migraciones, 3 proyectos, 13 temas,
+302 preguntas, 7 revisiones de respuesta, 1 validación, 2 evidencias y 0
+archivos de marca. Se conservaron las huellas de las 788 filas previas de
+38 tablas. Incluyen 98 eventos de Bitácora, donde se permiten eventos nuevos.
+Se excluyen las cuatro tablas volátiles descritas arriba.
+
+La evidencia descargada conservó el SHA-256
+`c2b74eddb7e7b61d7df95d9904bbb0ea25bbd5d5854f9cd158b7fbf98a80214a`.
+El ensayo solo acredita estos datos y este equipo. No mide capacidad ni
+garantiza tiempos de recuperación en otras instalaciones.
