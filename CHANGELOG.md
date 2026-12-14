@@ -40,7 +40,12 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 - **Encontrar la pregunta trasladada.** El aviso de cambio de tema ofrece Ver, cierra la vista previa si estaba abierta, enfoca la pregunta en su destino y la resalta brevemente; los filtros de Organizar se conservan. Con movimiento reducido, el resalte no se anima.
 
-- **Dependencias e inventario de licencias actualizados.** NestJS common, core y platform-express pasan a 12.6.0; el cliente S3 de AWS a 3.1176.0; jsdom a 31.0.1; typescript-eslint a 8.74.0 y jest-dom a 8.0.0, compatible con Vitest 5. Se regenera el inventario de terceros junto con el archivo de bloqueo: los cinco PR de actualización omitían ese inventario y fallaban su comprobación de correspondencia.
+- **Dependencias e imágenes actualizadas.** El backend usa NestJS 12.6.3, el cliente S3 de AWS 3.1189.0 y sharp 0.35.6. Para desarrollo y pruebas se usan Playwright 1.66.0, user-event 14.6.15, jsdom 31.0.1, typescript-eslint 8.74.0 y jest-dom 8.0.0. Se actualiza el inventario de licencias.
+- **Actualización de instalaciones propias.** PostgreSQL pasa a 18.7 y Node a 26.14.0. Quien mantenga su propio archivo de Compose debe actualizar ambas imágenes. La compilación de almacenamiento y su verificación usan la misma imagen renovada de Go 1.27.4. Se conservan las 14 migraciones.
+
+### Security
+
+- **Validación de archivos y herramientas.** Se actualiza fast-xml-parser a 5.12.1 para revisar los archivos recibidos. También se corrigen avisos de cross-spawn (7.1.2) y minimatch (11.0.10). Se conserva la versión fijada de minimatch para las herramientas de desarrollo.
 
 ## [0.12.0] - 2026-11-24
 

@@ -1,4 +1,4 @@
-FROM node:26.13.1-bookworm-slim AS build
+FROM node:26.14.0-bookworm-slim AS build
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
@@ -8,7 +8,7 @@ COPY app/frontend/package.json app/frontend/package.json
 RUN npm ci
 COPY . .
 RUN DATABASE_URL=postgresql://unused:unused@localhost/unused npm run prisma:generate && npm run build -w @requirements/contracts && npm run build -w @requirements/backend
-FROM node:26.13.1-bookworm-slim AS runtime
+FROM node:26.14.0-bookworm-slim AS runtime
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=build --chown=node:node /app/node_modules /app/node_modules
@@ -28,7 +28,7 @@ CMD ["sh", "scripts/start-backend.sh"]
 # Official Versity Gateway v1.11.0 (Apache-2.0), unmodified source and dependencies.
 # Pin the Go security update by digest and the release source by verified commit.
 # Keep this stage identical in docker/versity/Dockerfile so the build cache is shared.
-FROM golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS versitygw-build
+FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS versitygw-build
 ARG VERSITYGW_COMMIT=e42ae7ab8107201e64e52ee024824e8cab3683b3
 WORKDIR /src
 RUN git init -q . \

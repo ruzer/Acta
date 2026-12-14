@@ -592,7 +592,7 @@ it("names missing images with build and pull instructions, without downloading",
     ),
     services: {
       postgres: {
-        image: "postgres:18.6-bookworm",
+        image: "postgres:18.7-bookworm",
         environment: {
           POSTGRES_USER: "requirements_owner",
           POSTGRES_DB: "requirements",
@@ -628,7 +628,7 @@ printf '%s\n' "$*" >> "$DOCKER_CALLS"
 case "$*" in
   'ps -aq'*|'volume ls'*) :;;
   *'config --format json') cat "${join(f.dir, "config.json")}";;
-  *'config --images') printf 'postgres:18.6-bookworm\n';;
+  *'config --images') printf 'postgres:18.7-bookworm\n';;
   'image inspect'*) printf 'No such image\n' >&2; exit 1;;
   *) exit 90;;
 esac
@@ -637,7 +637,7 @@ esac
   );
   const r = restore(f);
   expect(r.status).not.toBe(0);
-  expect(r.stderr).toContain("Falta la imagen local postgres:18.6-bookworm");
+  expect(r.stderr).toContain("Falta la imagen local postgres:18.7-bookworm");
   expect(r.stderr).toContain("docker compose -p fixture build");
   expect(r.stderr).toContain(
     "docker compose -p fixture pull --ignore-buildable",

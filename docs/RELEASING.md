@@ -17,15 +17,16 @@ El contrato público incluye API documentada, configuración, formatos de interc
 ### Preparación de 0.12.1 — Accesos y claridad del editor
 
 Base publicada: tag v0.12.0, commit `a16d3ee0b7eda30fb8fd065e468b7503d4f40b6e`.
-Código candidato: `19d486536de6dac8f0c44f8fe5fdfcb4caf11a9e`, merge #188;
-67 commits y 114 archivos desde el tag. Incluye #179 (Miembros conserva rol,
-área y estado), #184/#187 (controles con motivo y cambio de tema dentro de
-Editar) y #187/#188 (panel superpuesto y recorrido, Fase 1 de #183), además de
-las cinco actualizaciones de dependencias y sus inventarios. Las
-[notas de 0.12.1](releases/v0.12.1.md) detallan clasificación, actualización y límites.
+El PR #189 (`43b36f5`) preparó la versión con los cambios de Miembros (#179),
+los motivos de los controles y el cambio de tema (#184 y #187), y el panel de
+preguntas (#187 y #188, primera fase de #183). Antes de publicar se incorporan
+las actualizaciones de dependencias, sus licencias y las imágenes indicadas en las
+[notas de 0.12.1](releases/v0.12.1.md). Comprueba el commit del último merge,
+incluidos estos cambios, y su propio CI antes de etiquetar.
 
-Se prepara PATCH por correcciones compatibles: sin nuevos contratos públicos,
-variables, esquema ni migraciones; tampoco cambian Dockerfiles, Compose o CI.
+Se prepara PATCH sin cambios de contrato, variables o esquema. Comprueba que
+Compose y CI usen PostgreSQL 18.7 y que la imagen de Go 1.27.4 coincida por
+digest en los dos Dockerfile y en CI. Las imágenes de Node pasan a 26.14.0.
 Se conservan las 14 migraciones. Actualizar frontend/backend juntos, con respaldo
 verificado, mismos secretos y volúmenes, y recarga de pestañas. Los diseños #175,
 #176 y #177 siguen sin aprobar ni implementar; la Fase 2 de #183 queda fuera.
