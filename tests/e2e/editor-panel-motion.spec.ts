@@ -181,8 +181,10 @@ async function pressWithFeedback(page: Page, control: Locator) {
   ).toBe(true);
   await page.mouse.up();
 }
+// Chromium puede devolver 43.999996 px al medir un control de 44 px.
+const minTouchTargetPx = 44 - 0.00001;
 async function touchTargets(container: Locator) {
-  const tooSmall = await container
+  const targets = await container
     .locator("button, summary, a, input, select, textarea")
     .evaluateAll((elements) =>
       elements
@@ -191,9 +193,11 @@ async function touchTargets(container: Locator) {
           name: element.getAttribute("aria-label") ?? element.textContent,
           width: element.getBoundingClientRect().width,
           height: element.getBoundingClientRect().height,
-        }))
-        .filter((rect) => rect.width < 44 || rect.height < 44),
+        })),
     );
+  const tooSmall = targets.filter(
+    (rect) => rect.width < minTouchTargetPx || rect.height < minTouchTargetPx,
+  );
   expect(tooSmall).toEqual([]);
 }
 async function entryRecords(page: Page, properties: string[]) {
@@ -322,7 +326,7 @@ for (const width of [1440, 1024, 900, 899, 390]) {
     await expect(primary).toBeInViewport({ ratio: 1 });
     await touchTargets(panel);
     const primaryBox = (await primary.boundingBox())!;
-    expect(primaryBox.height).toBeGreaterThanOrEqual(44);
+    expect(primaryBox.height).toBeGreaterThanOrEqual(minTouchTargetPx);
     await panel.getByText("Más acciones", { exact: true }).click();
     const menu = panel.getByRole(width < 900 ? "dialog" : "region", {
       name: "Más acciones",
@@ -501,8 +505,12 @@ test("I4 los abridores cortos conservan objetivos táctiles de 44px en ambos mod
       };
     });
     expect(target.lines, `texto de una línea en ${mode}`).toBe(1);
-    expect(target.width, `ancho táctil en ${mode}`).toBeGreaterThanOrEqual(44);
-    expect(target.height, `alto táctil en ${mode}`).toBeGreaterThanOrEqual(44);
+    expect(target.width, `ancho táctil en ${mode}`).toBeGreaterThanOrEqual(
+      minTouchTargetPx,
+    );
+    expect(target.height, `alto táctil en ${mode}`).toBeGreaterThanOrEqual(
+      minTouchTargetPx,
+    );
   }
 });
 
