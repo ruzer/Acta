@@ -248,20 +248,22 @@ it("abre enlace directo en Escribir y retira un id inexistente sin salir del edi
   const router = page(`?mode=write&question=${question.id}`);
   await waitFor(() => expect(router.state.historyAction).toBe("PUSH"));
   expect(
-    screen.getByRole("complementary", { name: "Detalle de pregunta" }),
+    await screen.findByRole("complementary", { name: "Detalle de pregunta" }),
   ).toBeVisible();
   expect(
     screen.getByRole("button", { name: question.question }),
   ).toHaveAttribute("aria-current", "true");
   await act(() => router.navigate(-1));
   expect(router.state.location.pathname).toContain("/editor");
-  expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument(),
+  );
   await act(() => router.navigate("?mode=write&question=missing"));
   await waitFor(() =>
     expect(router.state.location.search).not.toContain("question="),
   );
   expect(
-    screen.getByText(
+    await screen.findByText(
       "La pregunta del enlace no está disponible en este cuestionario.",
     ),
   ).toBeVisible();
