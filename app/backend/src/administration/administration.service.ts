@@ -12,7 +12,8 @@ import {
   areaView,
   createUserInput,
   memberInput,
-  memberView,
+  membersPageQuery,
+  usersPageQuery,
   organizationView,
   projectInput,
   responseDeadlineInput,
@@ -33,6 +34,11 @@ import { hashPassword, publicUser } from "../auth/auth.service.js";
 import { AccessService } from "./access.service.js";
 import { assignableArea } from "./area-rules.js";
 import { ResponsesService } from "../responses/responses.service.js";
+import {
+  readUsersPage,
+  readMembersPage,
+  toMemberView,
+} from "./directory-pages.js";
 function creationError(error: unknown, message: string): never {
   if (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -510,17 +516,28 @@ export class AdministrationService {
       orderBy: { createdAt: "asc" },
       take: 500,
     });
-    return rows.map((m) =>
-      serialize(memberView, {
-        id: m.id,
-        userId: m.userId,
-        displayName: m.user.displayName,
-        username: m.user.username,
-        role: m.role,
-        areaId: m.areaId,
-        areaName: m.area?.name || null,
-        active: m.active,
-      }),
+    return rows.map(toMemberView);
+  }
+  async usersPage(actor: User, query: z.infer<typeof usersPageQuery>) {
+    return this.db.$transaction(
+      async (tx) => {
+        await this.access.organizationAdmin(tx, actor);
+        return readUsersPage(tx, actor, query);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+  async membersPage(
+    actor: User,
+    projectId: string,
+    query: z.infer<typeof membersPageQuery>,
+  ) {
+    return this.db.$transaction(
+      async (tx) => {
+        await this.access.membershipAdmin(tx, actor, projectId);
+        return readMembersPage(tx, actor, projectId, query);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
   }
   async setMember(
@@ -570,6 +587,7 @@ export class AdministrationService {
         where: { projectId_userId: { projectId, userId: d.userId } },
         create: { projectId, ...d },
         update: d,
+        include: { user: true, area: true },
       });
       await audit(
         tx,
@@ -583,9 +601,7 @@ export class AdministrationService {
         req.requestId,
       );
       await this.responses.recompute(tx, req.actor, projectId);
-      return (await this.memberList(tx, projectId)).find(
-        (m) => m.id === member.id,
-      )!;
+      return toMemberView(member);
     });
   }
 }

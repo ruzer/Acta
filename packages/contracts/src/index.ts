@@ -473,6 +473,39 @@ export const memberView = z.strictObject({
   areaName: z.string().nullable(),
   active: z.boolean(),
 });
+export const usersPageQuery = z.strictObject({
+  q: z.string().trim().min(1).max(200).optional(),
+  limit: z
+    .preprocess(
+      (n) => (typeof n === "string" && /^\d+$/.test(n) ? Number(n) : n),
+      z.number().int().min(1).max(500),
+    )
+    .default(500),
+  cursor: z.string().min(1).max(1024).optional(),
+});
+export const membersPageQuery = usersPageQuery
+  .extend({ userId: id.optional() })
+  .refine((d) => !d.userId || !d.q, {
+    message: "Busca por cuenta o por nombre, no por ambos.",
+    path: ["q"],
+  });
+function directoryPage<T extends z.ZodType>(item: T) {
+  return z
+    .strictObject({
+      items: z.array(item).max(500),
+      total: z.number().int().nonnegative(),
+      hasMore: z.boolean(),
+      nextCursor: z.string().min(1).max(1024).nullable(),
+    })
+    .refine(
+      (p) =>
+        p.hasMore === (p.nextCursor !== null) &&
+        p.items.length <= p.total &&
+        (!p.hasMore || p.items.length > 0),
+    );
+}
+export const usersPageView = directoryPage(userView);
+export const membersPageView = directoryPage(memberView);
 export const projectView = z.strictObject({
   id,
   externalId: z.string(),
@@ -1370,6 +1403,12 @@ export const contracts = {
     output: organizationView,
   },
   users: { method: "GET", path: "/users", output: z.array(userView) },
+  usersPage: {
+    method: "GET",
+    path: "/users/page",
+    input: usersPageQuery,
+    output: usersPageView,
+  },
   bulkUsersPreview: {
     method: "POST",
     path: "/users/bulk/preview",
@@ -1429,6 +1468,12 @@ export const contracts = {
     method: "GET",
     path: "/projects/:projectId/members",
     output: z.array(memberView),
+  },
+  membersPage: {
+    method: "GET",
+    path: "/projects/:projectId/members/page",
+    input: membersPageQuery,
+    output: membersPageView,
   },
   setMember: {
     method: "POST",

@@ -328,6 +328,14 @@ it("la ayuda de accesos explica la precarga, los cambios y la confirmación prop
   ]) {
     const text = compact(read(path));
     expect(text, path).toContain("Sin cambios");
+    for (const label of [
+      "Ver más",
+      "Buscar",
+      "Quitar búsqueda",
+      "Reintentar",
+      "500",
+    ])
+      expect(text, path).toContain(label);
     expect(text, path).toMatch(/rol, área y estado actuales/);
     expect(text, path).toMatch(/propia administración|propia Administración/);
   }

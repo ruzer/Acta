@@ -1667,3 +1667,201 @@ test("editor: rollback de traslado restaura origen y destino completos", async (
     await owner.end();
   }
 });
+test("Directorio y miembros: páginas completas, empates, permisos y alta 501", async () => {
+  const p = await db.project.create({
+    data: {
+      organizationId: org.id,
+      externalId: "PAGES",
+      name: "Proyecto de páginas",
+    },
+  });
+  const path = "/projects/" + p.id + "/members";
+  const members = path + "/page";
+  const users = "/users/page";
+  const read = (url, session = admin) => ok(url, undefined, session, "GET");
+  async function check(url, n) {
+    const first = await read(url);
+    assert.deepEqual(Object.keys(first).sort(), [
+      "hasMore",
+      "items",
+      "nextCursor",
+      "total",
+    ]);
+    assert.equal(first.total, n);
+    assert.equal(first.items.length, Math.min(500, n));
+    assert.equal(first.hasMore, n > 500);
+    assert.equal(first.nextCursor === null, n <= 500);
+    const items = [...first.items];
+    if (first.hasMore) {
+      const next = await read(
+        url + (url.includes("?") ? "&" : "?") + "cursor=" + first.nextCursor,
+      );
+      assert.equal(next.total, n);
+      assert.equal(next.hasMore, false);
+      assert.equal(next.nextCursor, null);
+      items.push(...next.items);
+    }
+    assert.equal(new Set(items.map((x) => x.id)).size, n);
+    return items;
+  }
+  const tied = new Date("2022-01-01T12:00:00Z");
+  async function add(from, to) {
+    const users = await db.user.createManyAndReturn({
+      data: Array.from({ length: to - from }, (_, i) => ({
+        username: "paginas" + (from + i),
+        displayName: "Mismo nombre",
+        organizationId: org.id,
+        active: from + i !== 3,
+      })),
+      select: { id: true },
+    });
+    await db.projectMember.createMany({
+      data: users.map((u, i) => ({
+        projectId: p.id,
+        userId: u.id,
+        role: "VIEWER",
+        active: from + i !== 1,
+        createdAt: tied,
+      })),
+    });
+  }
+  for (const [from, n] of [
+    [0, 0],
+    [0, 499],
+    [499, 500],
+    [500, 501],
+    [501, 620],
+  ]) {
+    if (n === 501) {
+      const user = await db.user.create({
+        data: {
+          organizationId: org.id,
+          username: "paginas620",
+          displayName: "Mismo nombre",
+        },
+      });
+      const body = {
+        userId: user.id,
+        role: "ANALYST",
+        areaId: area.id,
+        active: true,
+      };
+      const created = await ok(path, body);
+      assert.equal(created.userId, user.id);
+      assert.equal(created.areaName, area.name);
+      assert.equal(
+        (await read(path)).some((m) => m.id === created.id),
+        false,
+      );
+      assert.deepEqual((await read(members + "?userId=" + user.id)).items, [
+        created,
+      ]);
+      const updated = await ok(path, {
+        ...body,
+        role: "VIEWER",
+        active: false,
+      });
+      assert.deepEqual(updated, { ...created, role: "VIEWER", active: false });
+      assert.equal((await read(members + "?userId=" + user.id)).total, 1);
+    } else if (n > 0) await add(from, n);
+    const directory = await check(users + "?q=PaGiNaS", n);
+    const list = await check(members, n);
+    assert.deepEqual(
+      directory.map((x) => x.id),
+      directory.map((x) => x.id).sort(),
+    );
+    assert.deepEqual(
+      list.map((x) => x.userId).sort(),
+      directory.map((x) => x.id).sort(),
+    );
+    const ties = list
+      .filter((m) => m.username !== "paginas620")
+      .map((m) => m.id);
+    assert.deepEqual(ties, [...ties].sort());
+  }
+  for (const url of ["/users", path]) {
+    const legacy = await read(url);
+    assert.ok(Array.isArray(legacy));
+    assert.equal(legacy.length, 500);
+  }
+  const one = await read(members + "?limit=1");
+  assert.equal(one.items.length, 1);
+  for (const url of [
+    members + "?q=otro&limit=1",
+    members + "?limit=2",
+    users + "?limit=1",
+    "/projects/" + second.id + "/members/page?limit=1",
+  ]) {
+    assert.equal(
+      (await request(url + "&cursor=" + one.nextCursor, { session: admin }))
+        .status,
+      400,
+    );
+  }
+  for (const query of [
+    "cursor=no",
+    "q=%20",
+    "limit=501",
+    "limit=0",
+    "limit=1.1",
+    "limit=1&limit=2",
+    "userId=x",
+    "userId=" + admin.user.id + "&q=abc",
+  ]) {
+    assert.equal(
+      (await request(members + "?" + query, { session: admin })).status,
+      400,
+      query,
+    );
+  }
+  assert.equal((await read(members + "?userId=" + admin.user.id)).total, 0);
+  process.env.ORGANIZATION_CODE = "OTHER-DEMO";
+  try {
+    assert.equal((await read(users + "?q=PaGiNaS", otherOrg)).total, 0);
+    assert.equal((await request(members, { session: otherOrg })).status, 404);
+  } finally {
+    process.env.ORGANIZATION_CODE = "DEFAULT";
+  }
+  for (const url of [users, "/projects/" + project.id + "/members/page"]) {
+    assert.equal((await request(url, { session: analyst })).status, 403);
+    assert.equal((await request(url)).status, 401);
+  }
+  await db.projectMember.create({
+    data: { projectId: p.id, userId: viewer.user.id, role: "ADMIN" },
+  });
+  assert.equal((await read(members, viewer)).total, 621);
+  assert.equal((await request(users, { session: viewer })).status, 403);
+  assert.equal(
+    (
+      await request(members + "?limit=1&cursor=" + one.nextCursor, {
+        session: viewer,
+      })
+    ).status,
+    400,
+  );
+  {
+    const u = await db.user.create({
+      data: {
+        organizationId: org.id,
+        username: "literalprueba",
+        displayName: "Muestra%_Árbol",
+      },
+    });
+    await db.projectMember.create({
+      data: { projectId: p.id, userId: u.id, role: "VIEWER" },
+    });
+  }
+  for (const url of [users, members]) {
+    const r = await read(url + "?q=" + encodeURIComponent("%_Árbol"));
+    assert.equal(r.total, 1);
+    assert.equal(r.items[0].username, "literalprueba");
+    assert.equal(
+      (await read(url + "?q=" + encodeURIComponent("Mismo%"))).total,
+      0,
+    );
+    assert.equal(
+      (await read(url + "?q=" + encodeURIComponent("Mism_"))).total,
+      0,
+    );
+  }
+});

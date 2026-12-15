@@ -155,8 +155,16 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
             <strong> Guardar acceso al proyecto</strong>. Con
             <strong> Sin cambios</strong> no se envía nada. Acta pide confirmar
             ascensos a Administración, quitar el área o desactivar el acceso;
-            también avisa si pierdes tu propia administración. Si la lista puede
-            estar incompleta, no afirma que eres la única administración.
+            también avisa si pierdes tu propia administración. Acta revisa todos
+            los accesos antes de avisarte si eres la única administración
+            activa.
+          </p>
+          <p>
+            Si hay más de 500 cuentas o miembros, pulsa <strong>Ver más</strong>{" "}
+            o escribe un nombre o usuario y pulsa <strong>Buscar</strong>. El
+            total corresponde a tu búsqueda. Usa{" "}
+            <strong>Quitar búsqueda</strong> para volver a la lista. Si falla la
+            carga, pulsa <strong>Reintentar</strong>.
           </p>
           <ol>
             <li>
