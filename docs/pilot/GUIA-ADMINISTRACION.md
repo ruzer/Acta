@@ -4,7 +4,7 @@ Necesitas acceso de administración y permiso en el proyecto.
 
 Una persona tiene un solo perfil por proyecto. Quien coordina el acceso con perfil de Administración no puede pedir aclaraciones ni registrar decisiones con esa cuenta: para la revisión, crea o usa una cuenta con perfil Analista.
 
-En **Miembros**, elegir una cuenta existente carga su rol, área y estado actuales. Revisa el resumen antes de **Guardar acceso al proyecto**. Con **Sin cambios** no se envía nada. Los cambios sensibles piden confirmación; revisa especialmente si pierdes tu propia administración.
+En **Miembros**, revisa rol, área y estado antes de **Guardar acceso al proyecto**. Con **Sin cambios** nada se envía. Revisa si pierdes tu propia administración. Si hay más de 500 personas, usa **Ver más** o **Buscar**. Pulsa **Quitar búsqueda** para volver. Si falla la carga, pulsa **Reintentar**.
 
 1. Pide al equipo técnico confirmar un [respaldo verificado](../BACKUP-RESTORE.md). Anota fecha y responsable; no se hace desde esta pantalla.
 2. En **Administración** → **Proyectos** → **Crear proyecto**, completa **Nombre del proyecto**, **Identificador externo** y **Descripción**. Puedes indicar **Fecha límite para responder (opcional)**; no bloquea respuestas. Pulsa **Crear proyecto**.

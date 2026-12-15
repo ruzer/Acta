@@ -72,7 +72,17 @@ En **Miembros**, el formulario **Asignar o actualizar acceso al proyecto** conse
 1. Elige la cuenta. Si ya pertenece al proyecto, se cargan su rol, área y estado actuales, incluso si su acceso está inactivo. En el directorio institucional aparece «ya está en el proyecto» junto al nombre.
 2. Cambia solo lo necesario. El resumen muestra las diferencias; **Sin cambios** indica que el botón no enviará una operación. Para agregar una cuenta, **Selecciona un rol** exige una elección explícita; nunca se asigna Administración por omisión.
 3. Pulsa **Guardar acceso al proyecto**. Los ascensos a Administración, quitar un área existente y desactivar el acceso abren **Confirmar cambio de acceso**. **Cancelar**, **Cerrar** o Escape vuelven al formulario sin guardar y devuelven el foco al botón.
-4. Si quitas tu propia Administración o desactivas tu acceso, aparece «Estás quitando tu propio acceso de administración». Si la lista tiene menos de 500 personas y no muestra otra activa con Administración, aparece además «Eres la única administración activa de este proyecto; después solo la administración de la institución podrá devolverla». Revisa esa consecuencia antes de confirmar. Con 500 personas o más, la lista puede estar incompleta y el aviso pide consultar a la administración de la institución, sin afirmar que eres la única administración.
+4. Si quitas tu propia Administración o desactivas tu acceso, aparece «Estás quitando tu propio acceso de administración». Acta comprueba la lista completa, aunque hayas buscado un nombre. Si nadie más tiene Administración activa, aparece además «Eres la única administración activa de este proyecto; después solo la administración de la institución podrá devolverla». Revisa esa consecuencia antes de confirmar. Si la comprobación falla, vuelve a pulsar **Guardar acceso al proyecto** cuando recuperes la conexión.
 5. Comprueba **Operación guardada.** Si aparece un error, los valores propuestos permanecen para corregirlos. El servidor sigue validando los permisos y las asignaciones activas; una confirmación no omite esas reglas.
 
-Estos avisos ayudan a decidir; no agregan una prohibición de retirar al último administrador ni cambian permisos. Tampoco amplían el directorio de usuarios: quien no administra la institución conserva el aviso actual y la selección de miembros existentes. Las limitaciones de listados y búsqueda se diseñan por separado.
+Estos avisos ayudan a decidir; no agregan una prohibición de retirar al último administrador ni cambian permisos. Tampoco amplían el directorio de usuarios: quien no administra la institución conserva el aviso actual y la selección de miembros existentes.
+
+## Localizar personas en listas grandes
+
+Cuando hay más de 500 cuentas o miembros, **Mostrando 500 de 620** indica cuántas personas ves y cuántas coinciden en total. Pulsa **Ver más** para ampliar la lista. También puedes escribir parte del nombre o del usuario y pulsar **Buscar**. Los acentos cuentan. **Quitar búsqueda** vuelve a la lista sin filtro. Si falla la carga, pulsa **Reintentar**.
+
+En **Miembros**, la búsqueda de la tabla recorre los accesos del proyecto. Si administras la institución, puedes buscar también en el formulario para elegir una cuenta. Aunque la persona no esté en la página visible, Acta comprueba su acceso antes de ofrecer agregarla.
+
+### Compatibilidad al actualizar
+
+Actualiza el servidor antes que la interfaz o junto con ella. Las nuevas lecturas son `GET /api/v1/users/page` y `GET /api/v1/projects/:projectId/members/page`. Las rutas anteriores siguen devolviendo arreglos con un máximo de 500 filas y los mismos permisos. Los clientes anteriores y los selectores del editor conservan ese límite. Consulta el [diseño aprobado](MEMBER-DIRECTORY-DESIGN.md) para ver los filtros y el orden.

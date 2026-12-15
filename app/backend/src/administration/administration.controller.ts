@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
 } from "@nestjs/common";
 import { z } from "zod";
@@ -14,6 +15,8 @@ import {
   areaInput,
   areaUpdateInput,
   createUserInput,
+  membersPageQuery,
+  usersPageQuery,
   memberInput,
   projectInput,
   responseDeadlineInput,
@@ -34,6 +37,13 @@ export class AdministrationController {
   }
   @Get("users") users(@Req() r: ActorRequest) {
     return this.service.users(r.actor);
+  }
+  @Get("users/page") usersPage(
+    @Req() r: ActorRequest,
+    @Query(new SchemaPipe(usersPageQuery))
+    query: z.infer<typeof usersPageQuery>,
+  ) {
+    return this.service.usersPage(r.actor, query);
   }
   @Post("users") createUser(
     @Req() r: ActorRequest,
@@ -116,6 +126,14 @@ export class AdministrationController {
     @Param("projectId", ParseUUIDPipe) p: string,
   ) {
     return this.service.members(r.actor, p);
+  }
+  @Get("projects/:projectId/members/page") membersPage(
+    @Req() r: ActorRequest,
+    @Param("projectId", ParseUUIDPipe) p: string,
+    @Query(new SchemaPipe(membersPageQuery))
+    query: z.infer<typeof membersPageQuery>,
+  ) {
+    return this.service.membersPage(r.actor, p, query);
   }
   @Post("projects/:projectId/members") setMember(
     @Req() r: ActorRequest,

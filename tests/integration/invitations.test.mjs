@@ -1083,6 +1083,20 @@ test("foreign organization scope is denied and invitation principals stay out of
       (m) => m.userId === s.actor.id,
     ),
   );
+  assert.equal(
+    (await accounts.usersPage(admin, { q: s.actor.username, limit: 500 }))
+      .total,
+    0,
+  );
+  assert.equal(
+    (
+      await accounts.membersPage(admin, project.id, {
+        userId: s.actor.id,
+        limit: 500,
+      })
+    ).total,
+    0,
+  );
   await denied(() => accounts.setActive(context(admin), s.actor.id, false));
   await denied(() =>
     accounts.resetPassword(context(admin), s.actor.id, password),

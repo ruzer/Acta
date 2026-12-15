@@ -10,6 +10,10 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 - **Node coherente en las imágenes.** Backend (compilación y ejecución), frontend, almacenamiento, inicialización de secretos y helpers usan `node:26.15.0-bookworm-slim`. La imagen de secretos conserva la paridad requerida por los scripts de respaldo.
 
+### Fixed
+
+- **Cuentas y miembros después de los primeros 500.** Administración muestra el total y permite buscar o ver más personas sin ampliar permisos. Al guardar un acceso se devuelve el miembro correcto aunque esté fuera de la primera página. Los selectores del editor mantienen el límite por ahora.
+
 ## [0.12.1] - 2026-11-27
 
 ### Fixed

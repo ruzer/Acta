@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { roles, roleLabels, type MemberView } from "@requirements/contracts";
+import { otherAdministrator } from "./use-directory";
 import { api } from "../api";
 import { sessionPresentationUserId } from "../session-presentation";
 import { Alert, Button, Checkbox, Dialog, Select } from "../ui";
@@ -12,7 +13,12 @@ type Access = {
   active: boolean;
 };
 type Selection = Omit<Access, "role"> & { role: Role | "" };
-type Account = { id: string; displayName: string; active: boolean };
+type Account = {
+  username?: string;
+  id: string;
+  displayName: string;
+  active: boolean;
+};
 type Area = { id: string; name: string; active: boolean };
 type Confirmation = { access: Access; summary: string; reasons: string[] };
 const empty: Selection = { userId: "", role: "", areaId: null, active: true };
@@ -23,10 +29,14 @@ export function MemberAccessForm({
   users,
   areas,
   onDone,
+  complete = true,
+  showUsernames = false,
 }: {
   projectId: string;
   members: MemberView[];
   users?: Account[];
+  complete?: boolean;
+  showUsernames?: boolean;
   areas: Area[];
   onDone: () => void;
 }) {
@@ -43,7 +53,11 @@ export function MemberAccessForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [saving, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [retryId, setRetryId] = useState("");
+  const [selectedMember, setSelectedMember] = useState<MemberView>();
+  const busy = saving || checking;
   const busyRef = useRef(false);
   const saveButton = useRef<HTMLButtonElement>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -55,7 +69,7 @@ export function MemberAccessForm({
       ? saved.value
       : members.find((m) => m.userId === userId);
   }
-  const member = currentMember(selection.userId);
+  const member = currentMember(selection.userId) ?? selectedMember;
   const areaName = (id: string | null) =>
     id
       ? areas.find((a) => a.id === id)?.name ||
@@ -85,12 +99,37 @@ export function MemberAccessForm({
     members.map((m) => ({
       id: m.userId,
       displayName: m.displayName,
+      username: m.username,
       active: true,
     }));
+  const memberIds = new Set(members.map((m) => m.userId));
   const shownAreas = areas.filter((a) => a.active || a.id === member?.areaId);
 
-  function choose(userId: string) {
-    const current = currentMember(userId);
+  async function choose(userId: string) {
+    if (busyRef.current) return;
+    setRetryId("");
+    let current = currentMember(userId);
+    if (userId && !current && !complete) {
+      busyRef.current = true;
+      setChecking(true);
+      setSelection(empty);
+      setSelectedMember(undefined);
+      setSuccess(false);
+      setError("");
+      try {
+        const page = await api("membersPage", { projectId }, { userId });
+        current = page.items[0];
+      } catch (e) {
+        setError((e as Error).message);
+        setRetryId(userId);
+        return;
+      } finally {
+        busyRef.current = false;
+        setChecking(false);
+      }
+    }
+    setSelectedMember(current);
+
     setSelection(
       current
         ? {
@@ -119,6 +158,7 @@ export function MemberAccessForm({
     setSuccess(false);
     try {
       const updated = await api("setMember", { projectId }, access);
+      setSelectedMember(updated);
       setSavedMembers((old) => ({
         ...old,
         [updated.userId]: { value: updated, previousMembers: members },
@@ -133,7 +173,7 @@ export function MemberAccessForm({
       setBusy(false);
     }
   }
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busyRef.current || unchanged) return;
     const nextErrors: Record<string, string> = {};
@@ -171,15 +211,26 @@ export function MemberAccessForm({
       (access.role !== "ADMIN" || !access.active)
     ) {
       reasons.push("Estás quitando tu propio acceso de administración");
-      if (
-        !members.some(
-          (m) => m.userId !== member.userId && m.active && m.role === "ADMIN",
-        )
-      )
+      let another = members.some(
+        (m) => m.userId !== member.userId && m.active && m.role === "ADMIN",
+      );
+      if (!complete) {
+        busyRef.current = true;
+        setChecking(true);
+        setError("");
+        try {
+          another = await otherAdministrator(projectId, member.userId);
+        } catch (e) {
+          setError((e as Error).message);
+          return;
+        } finally {
+          busyRef.current = false;
+          setChecking(false);
+        }
+      }
+      if (!another)
         reasons.push(
-          members.length >= 500
-            ? "La lista puede estar incompleta. No podemos confirmar si hay otra administración activa; consulta a la administración de la institución antes de continuar."
-            : "Eres la única administración activa de este proyecto; después solo la administración de la institución podrá devolverla",
+          "Eres la única administración activa de este proyecto; después solo la administración de la institución podrá devolverla",
         );
     }
     if (reasons.length) {
@@ -210,7 +261,8 @@ export function MemberAccessForm({
           {accounts.map((u) => (
             <option key={u.id} value={u.id}>
               {u.displayName}
-              {users && members.some((m) => m.userId === u.id)
+              {showUsernames && u.username ? " · " + u.username : ""}
+              {users && (memberIds.has(u.id) || selectedMember?.userId === u.id)
                 ? " · ya está en el proyecto"
                 : ""}
             </option>
@@ -263,9 +315,18 @@ export function MemberAccessForm({
           onChange={(e) => update("active", e.target.checked)}
         />
         <p id={summaryId} aria-live="polite" aria-atomic="true">
-          {summary}
+          {checking ? "Comprobando acceso…" : summary}
         </p>
-        {error && !confirmation && <Alert error>{error}</Alert>}
+        {error && !confirmation && (
+          <Alert error>
+            {error}{" "}
+            {retryId && (
+              <Button tone="secondary" onClick={() => void choose(retryId)}>
+                Reintentar
+              </Button>
+            )}
+          </Alert>
+        )}
         {success && <Alert>Operación guardada.</Alert>}
         {/* Keep the opener focusable so Dialog can return focus even after saving. */}
         <Button
@@ -274,14 +335,22 @@ export function MemberAccessForm({
           aria-busy={busy}
           unavailable={
             (busy || unchanged) && {
-              reason: busy ? "Guardando…" : summary,
+              reason: checking
+                ? "Comprobando acceso…"
+                : busy
+                  ? "Guardando…"
+                  : summary,
               describedBy: busy ? `${summaryId}-save-label` : summaryId,
             }
           }
           aria-describedby={summaryId}
         >
           <span id={`${summaryId}-save-label`}>
-            {busy ? "Guardando…" : "Guardar acceso al proyecto"}
+            {checking
+              ? "Comprobando acceso…"
+              : busy
+                ? "Guardando…"
+                : "Guardar acceso al proyecto"}
           </span>
         </Button>
       </form>

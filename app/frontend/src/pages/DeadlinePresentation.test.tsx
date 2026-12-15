@@ -99,7 +99,9 @@ for (const [timezone, zoneName] of [
               memberCount: 1,
             },
           ]
-        : []) as never);
+        : key === "usersPage"
+          ? { items: [], total: 0, hasMore: false, nextCursor: null }
+          : []) as never);
     vi.spyOn(apiModule, "exchangeRequest").mockResolvedValue({
       responseDueAt: due,
       lockVersion: 0,

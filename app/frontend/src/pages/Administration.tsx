@@ -25,6 +25,8 @@ import {
 import { Avatar, PageHeader, StatusChip } from "../ui/semantic";
 import { ParticipantIcon } from "./ParticipantIcon";
 import { BulkUsers } from "./BulkUsers";
+import { DirectoryControls } from "./DirectoryControls";
+import { useAccounts, useMemberships } from "./use-directory";
 import { MemberAccessForm } from "./MemberAccessForm";
 export function ActionForm({
   children,
@@ -99,11 +101,7 @@ export function Administration({ me }: { me: Me }) {
   );
   const [saved, setSaved] = useState("");
   const qc = useQueryClient();
-  const users = useQuery({
-    queryKey: ["users"],
-    queryFn: () => api("users"),
-    enabled: me.user.isOrganizationAdmin,
-  });
+  const users = useAccounts({ enabled: me.user.isOrganizationAdmin });
   const areas = useQuery({
     queryKey: ["areas"],
     queryFn: () => api("areas"),
@@ -178,11 +176,13 @@ export function Administration({ me }: { me: Me }) {
       )}
       {tab === "users" && (
         <>
+          <DirectoryControls
+            label="Buscar cuentas por nombre o usuario"
+            state={users.controls}
+          />
           {users.isPending ? (
             <LoadingState />
-          ) : users.error ? (
-            <ErrorState error={users.error} />
-          ) : (
+          ) : users.error && !users.data.length ? null : (
             <DataTable
               caption="Usuarios de la institución"
               columns={[
@@ -190,7 +190,7 @@ export function Administration({ me }: { me: Me }) {
                 { label: "Estado" },
                 { label: "Acciones", bare: true, end: true },
               ]}
-              rows={(users.data ?? []).map((u) => ({
+              rows={users.data.map((u) => ({
                 key: u.id,
                 cells: [
                   <div className="ac-person" key="p">
@@ -654,11 +654,9 @@ export function Members() {
     (useLocation().state as { from?: string } | null)?.from ===
     "administration";
   const qc = useQueryClient();
-  const members = useQuery({
-    queryKey: ["members", projectId],
-    queryFn: () => api("members", { projectId }),
-  });
-  const users = useQuery({ queryKey: ["users"], queryFn: () => api("users") });
+  const members = useMemberships(projectId);
+  const users = useAccounts({ forMembers: true });
+  const { projectOnly } = users;
   const areas = useQuery({ queryKey: ["areas"], queryFn: () => api("areas") });
   // Reached from Administración, the administration may not belong to the project: say which one it is.
   const project = useQuery({
@@ -666,9 +664,13 @@ export function Members() {
     queryFn: () => api("organizationProjects"),
     enabled: fromAdministration,
   }).data?.find((p) => p.id === projectId);
-  if (members.isPending || areas.isPending) return <LoadingState />;
-  if (members.error || areas.error)
-    return <ErrorState error={(members.error || areas.error)!} />;
+  const selector = projectOnly ? members : users;
+  // La búsqueda de la tabla no debe desmontar una edición del directorio.
+  const canEdit =
+    selector.available && (members.available || !!members.controls.q);
+  if (areas.isPending || (members.isPending && !members.controls.q))
+    return <LoadingState />;
+  if (areas.error) return <ErrorState error={areas.error} />;
   return (
     <>
       {fromAdministration ? (
@@ -693,6 +695,10 @@ export function Members() {
           </>
         }
       />
+      <DirectoryControls
+        label="Buscar miembros por nombre o usuario"
+        state={members.controls}
+      />
       <DataTable
         caption="Acceso al proyecto"
         columns={[
@@ -706,7 +712,14 @@ export function Members() {
           cells: [
             <div className="ac-person" key="p">
               <Avatar name={m.displayName} />
-              <strong>{m.displayName}</strong>
+              {members.searchable ? (
+                <div>
+                  <strong>{m.displayName}</strong>
+                  <small>{m.username}</small>
+                </div>
+              ) : (
+                <strong>{m.displayName}</strong>
+              )}
             </div>,
             roleLabels[m.role],
             m.areaName || "Sin área",
@@ -722,20 +735,30 @@ export function Members() {
       />
       <section className="panel">
         <h2>Asignar o actualizar acceso al proyecto</h2>
-        {users.error && (
+        {projectOnly ? (
           <Alert>
             Para incorporar usuarios nuevos, solicita apoyo a la administración
             de la institución. Puedes actualizar miembros existentes.
           </Alert>
+        ) : (
+          <DirectoryControls
+            label="Buscar cuentas por nombre o usuario"
+            state={users.controls}
+          />
         )}
-        <MemberAccessForm
-          key={projectId}
-          projectId={projectId}
-          members={members.data}
-          users={users.data}
-          areas={areas.data}
-          onDone={() => void qc.invalidateQueries()}
-        />
+        {users.isPending && <LoadingState />}
+        {canEdit && (
+          <MemberAccessForm
+            key={JSON.stringify([projectId, selector.controls.q])}
+            projectId={projectId}
+            members={members.data}
+            areas={areas.data}
+            users={projectOnly ? undefined : users.data}
+            complete={members.complete}
+            showUsernames={selector.searchable}
+            onDone={() => void qc.invalidateQueries()}
+          />
+        )}
       </section>
     </>
   );

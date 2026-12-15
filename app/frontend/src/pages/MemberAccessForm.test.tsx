@@ -33,23 +33,31 @@ afterEach(() => {
 });
 it("precarga el rol, área y estado vigentes al elegir un miembro", async () => {
   vi.spyOn(apiModule, "api").mockImplementation((async (key: string) => {
-    if (key === "members")
-      return [
-        {
-          id: "member",
-          userId: "carla",
-          displayName: "Carla",
-          username: "carla",
-          role: "ANALYST",
-          areaId: "area",
-          areaName: "Área revisora",
-          active: false,
-        },
-      ];
+    if (key === "membersPage")
+      return {
+        total: 1,
+        hasMore: false,
+        nextCursor: null,
+        items: [
+          {
+            id: "member",
+            userId: "carla",
+            displayName: "Carla",
+            username: "carla",
+            role: "ANALYST",
+            areaId: "area",
+            areaName: "Área revisora",
+            active: false,
+          },
+        ],
+      };
     if (key === "areas")
       return [{ id: "area", name: "Área revisora", active: true }];
-    if (key === "users")
-      throw new Error("Esta acción requiere administración de la institución.");
+    if (key === "usersPage")
+      throw new apiModule.ApiFailure(
+        403,
+        "Esta acción requiere administración de la institución.",
+      );
     return [];
   }) as never);
   render(
@@ -104,6 +112,7 @@ function SessionProbe({ userId }: { userId?: string }) {
 function mountForm(
   members: MemberView[] = [administrator, reviewer],
   currentUser = "ana",
+  complete = true,
 ) {
   const onDone = vi.fn();
   const command = vi.spyOn(apiModule, "api").mockImplementation((async (
@@ -123,6 +132,7 @@ function mountForm(
       <MemberAccessForm
         projectId="project"
         members={members}
+        complete={complete}
         users={accounts}
         areas={areas}
         onDone={onDone}
@@ -415,20 +425,32 @@ it("con 500 miembros no afirma que la propia administración es la única", asyn
       userId: `person-${index}`,
     })),
   ];
-  const { user, command } = mountForm(many);
+  const { user, command } = mountForm(many, "ana", false);
+  command
+    .mockResolvedValueOnce({
+      total: 501,
+      items: many,
+      hasMore: true,
+      nextCursor: "dos",
+    })
+    .mockResolvedValueOnce({
+      total: 501,
+      items: [{ ...administrator, id: "other", userId: "other" }],
+      hasMore: false,
+      nextCursor: null,
+    });
   await user.selectOptions(screen.getByLabelText("Usuario"), "ana");
   await user.selectOptions(screen.getByLabelText("Rol"), "VIEWER");
   await user.click(save());
   expect(
     screen.getByText("Estás quitando tu propio acceso de administración"),
   ).toBeVisible();
-  expect(
-    screen.getByText(
-      "La lista puede estar incompleta. No podemos confirmar si hay otra administración activa; consulta a la administración de la institución antes de continuar.",
-    ),
-  ).toBeVisible();
   expect(screen.queryByText(/Eres la única administración activa/)).toBeNull();
-  expect(command).not.toHaveBeenCalled();
+  expect(command.mock.calls.map((c) => c[0])).toEqual([
+    "membersPage",
+    "membersPage",
+  ]);
+  expect(command.mock.calls[1]?.[2]).toEqual({ cursor: "dos" });
 });
 
 it("volver a una cuenta recién guardada conserva lo confirmado mientras tarda la recarga", async () => {
@@ -443,4 +465,42 @@ it("volver a una cuenta recién guardada conserva lo confirmado mientras tarda l
   expect(screen.getByLabelText("Rol")).toHaveValue("ANALYST");
   expect(screen.getByText("Sin cambios")).toBeVisible();
   expect(save()).toHaveAttribute("aria-disabled", "true");
+});
+
+it("no permite confirmar la pérdida de administración si falla una página", async () => {
+  const { user, command } = mountForm([administrator], "ana", false);
+  command.mockRejectedValueOnce(new Error("No se pudo leer la lista."));
+  await user.selectOptions(screen.getByLabelText("Usuario"), "ana");
+  await user.selectOptions(screen.getByLabelText("Rol"), "VIEWER");
+  await user.click(save());
+  expect(await screen.findByText("No se pudo leer la lista.")).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(command.mock.calls.map((call) => call[0])).toEqual(["membersPage"]);
+  command.mockResolvedValueOnce({
+    items: [administrator],
+    total: 1,
+    hasMore: false,
+    nextCursor: null,
+  });
+  await user.click(save());
+  expect(
+    await screen.findByText(/Eres la única administración activa/),
+  ).toBeVisible();
+});
+
+it("exactamente 500 miembros comprobados permiten decidir sin más lecturas", async () => {
+  const rows = [
+    administrator,
+    ...Array.from({ length: 499 }, (_, i) => ({
+      ...reviewer,
+      id: "m" + i,
+      userId: "u" + i,
+    })),
+  ];
+  const { user, command } = mountForm(rows);
+  await user.selectOptions(screen.getByLabelText("Usuario"), "ana");
+  await user.selectOptions(screen.getByLabelText("Rol"), "VIEWER");
+  await user.click(save());
+  expect(screen.getByText(/Eres la única administración activa/)).toBeVisible();
+  expect(command).not.toHaveBeenCalled();
 });

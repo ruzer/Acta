@@ -21,6 +21,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+const emptyPage = { items: [], total: 0, nextCursor: null, hasMore: false };
 const me = {
   user: { isOrganizationAdmin: true },
   organization: { name: "Organización de ejemplo" },
@@ -39,7 +40,11 @@ const project = (id: string, name: string, extra = {}) => ({
 });
 function mount(projects: unknown[]) {
   vi.spyOn(apiModule, "api").mockImplementation((async (key: string) =>
-    key === "organizationProjects" ? projects : []) as never);
+    key === "organizationProjects"
+      ? projects
+      : key === "usersPage" || key === "membersPage"
+        ? emptyPage
+        : []) as never);
   render(
     <QueryClientProvider
       client={
@@ -125,18 +130,23 @@ it("sin proyectos, la pestaña dice cómo crear el primero", async () => {
 });
 it("la acción de cada cuenta dice qué hace y a quién: restablecer su contraseña", async () => {
   vi.spyOn(apiModule, "api").mockImplementation((async (key: string) =>
-    key === "users"
-      ? [
-          {
-            id: "u1",
-            username: "analista",
-            displayName: "Analista de ejemplo",
-            active: true,
-            mustChangePassword: false,
-            isOrganizationAdmin: false,
-            areaName: null,
-          },
-        ]
+    key === "usersPage"
+      ? {
+          total: 1,
+          hasMore: false,
+          nextCursor: null,
+          items: [
+            {
+              id: "u1",
+              username: "analista",
+              displayName: "Analista de ejemplo",
+              active: true,
+              mustChangePassword: false,
+              isOrganizationAdmin: false,
+              areaName: null,
+            },
+          ],
+        }
       : []) as never);
   render(
     <QueryClientProvider
@@ -168,7 +178,9 @@ function mountApp(
   vi.spyOn(apiModule, "api").mockImplementation((async (key: string) =>
     key === "organizationProjects"
       ? [project("a", "Proyecto A")]
-      : []) as never);
+      : key === "usersPage" || key === "membersPage"
+        ? emptyPage
+        : []) as never);
   render(
     <QueryClientProvider
       client={
@@ -226,6 +238,7 @@ function mountAreas(areas: unknown[]) {
     key: string,
     ...rest: unknown[]
   ) => {
+    if (key === "usersPage") return emptyPage;
     if (key === "areas") return areas;
     if (key === "updateArea") {
       calls.push(rest);
