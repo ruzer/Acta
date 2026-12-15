@@ -6,6 +6,10 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 ## Unreleased
 
+### Changed
+
+- **Node coherente en las imágenes.** Backend (compilación y ejecución), frontend, almacenamiento, inicialización de secretos y helpers usan `node:26.15.0-bookworm-slim`. La imagen de secretos conserva la paridad requerida por los scripts de respaldo.
+
 ## [0.12.1] - 2026-11-27
 
 ### Fixed
