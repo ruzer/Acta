@@ -2,6 +2,13 @@
 
 **Proceso para preparar y publicar releases.** La primera release pública es [v0.2.0](https://github.com/ruzer/Acta/releases/tag/v0.2.0). Titularidad, autorización, AGPL-3.0-only y DCO 1.1 están confirmados. La publicación del código exige superar el gate remoto; la release formal requiere además CI, configuración y revisión. El [manifiesto](../PUBLIC-SNAPSHOT-MANIFEST.md) demuestra pruebas del snapshot, no autorización legal ni una release.
 
+## Cambios pendientes
+
+Las imágenes vigentes y los ejemplos operativos usan Node 26.15.0, incluido el
+helper de demo y la imagen de inicialización de secretos. Las notas de 0.12.1
+conservan la versión histórica ensayada. No se ha repetido el ensayo de
+actualización; corresponde a la preparación de la siguiente versión.
+
 ## Política de versiones
 
 Se prepara [Semantic Versioning](https://semver.org/lang/es/) en formato **MAJOR.MINOR.PATCH**:
