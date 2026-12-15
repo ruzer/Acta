@@ -4,19 +4,19 @@ Inventario reproducible de dependencias npm declaradas en `package-lock.json`. R
 
 | Paquete | Versión | Licencia declarada |
 | --- | --- | --- |
-| @aws-sdk/client-s3 | 3.1176.0 | Apache-2.0 |
+| @aws-sdk/client-s3 | 3.1189.0 | Apache-2.0 |
 | @axe-core/playwright | 4.14.0 | MPL-2.0 |
 | @eslint/js | 10.0.1 | MIT |
-| @nestjs/common | 12.6.0 | MIT |
-| @nestjs/core | 12.6.0 | MIT |
-| @nestjs/platform-express | 12.6.0 | MIT |
-| @playwright/test | 1.64.1 | Apache-2.0 |
+| @nestjs/common | 12.6.3 | MIT |
+| @nestjs/core | 12.6.3 | MIT |
+| @nestjs/platform-express | 12.6.3 | MIT |
+| @playwright/test | 1.66.0 | Apache-2.0 |
 | @prisma/adapter-pg | 7.10.1 | Apache-2.0 |
 | @prisma/client | 7.10.1 | Apache-2.0 |
 | @tanstack/react-query | 5.107.1 | MIT |
 | @testing-library/jest-dom | 8.0.0 | MIT |
 | @testing-library/react | 16.3.3 | MIT |
-| @testing-library/user-event | 14.6.12 | MIT |
+| @testing-library/user-event | 14.6.15 | MIT |
 | @types/cookie-parser | 1.4.10 | MIT |
 | @types/express | 5.0.6 | MIT |
 | @types/node | 26.6.6 | MIT |
@@ -31,7 +31,7 @@ Inventario reproducible de dependencias npm declaradas en `package-lock.json`. R
 | eslint-plugin-react-hooks | 7.1.1 | MIT |
 | eslint-plugin-react-refresh | 0.5.7 | MIT |
 | eslint | 10.14.0 | MIT |
-| fast-xml-parser | 5.12.0 | MIT |
+| fast-xml-parser | 5.12.1 | MIT |
 | globals | 17.14.0 | MIT |
 | helmet | 8.3.0 | MIT |
 | jsdom | 31.0.1 | MIT |
@@ -45,7 +45,7 @@ Inventario reproducible de dependencias npm declaradas en `package-lock.json`. R
 | react | 19.3.1 | MIT |
 | reflect-metadata | 0.2.2 | Apache-2.0 |
 | rxjs | 7.8.2 | Apache-2.0 |
-| sharp | 0.35.5 | Apache-2.0 |
+| sharp | 0.35.6 | Apache-2.0 |
 | typescript-eslint | 8.74.0 | MIT |
 | typescript | 6.0.3 | Apache-2.0 |
 | vite | 8.3.7 | MIT |
@@ -74,7 +74,7 @@ The project license is [AGPL-3.0-only](../LICENSE). Inventories classify third-p
 - **Source repository**: third-party vendored files are the eleven font files with their three OFL notices and upstream VersityGW license/NOTICE. npm/Go/native binaries are installed or fetched during build, not committed here. A future image distribution has additional obligations; a source URL alone is not a completed corresponding-source offer.
 - **npm**: [586 entradas del lockfile](DEPENDENCY-LICENSES.csv): 565 `ATTRIBUTION REQUIRED`, 17 `REVIEW REQUIRED`, 4 `COMPATIBLE`. Incluye paquetes opcionales de otras plataformas. Versión, licencia declarada, origen e integridad proceden del lockfile; no se afirma haber inspeccionado cada licencia instalada. Las clasificaciones conservan los criterios de la tabla inferior; una licencia desconocida queda como `REVIEW REQUIRED`. No constituye una autorización legal de redistribución.
 - **Frontend bundle**: the build collects verbatim license/NOTICE texts for its installed production dependency closure into `third-party-notices.txt`. Fonts retain their own adjacent OFL notices. No application copyright/license is generated. The collector fails if a production package has no license text.
-- **Storage**: [90 Go package license entries](STORAGE-DEPENDENCY-LICENSES.csv), regenerated with go-licenses v2.0.1 against official v1.11.0 source (`e42ae7ab8107201e64e52ee024824e8cab3683b3`) on 2026-11-10. The Linux ARM64 binary records 77 dependency modules. License classifications: 32 MIT, 29 Apache-2.0, 18 BSD-3-Clause, 5 BSD-2-Clause, 5 MPL-2.0, 1 ISC; no unknown license reported. Preserve all applicable notices and MPL file source. The scanner warns about assembly it cannot analyze. LICENSE and NOTICE match upstream byte-for-byte. Source and dependency manifests are unmodified; compilation uses Go 1.27.4, `CGO_ENABLED=0` and `-buildvcs=false`, with explicit release metadata. This inventory is not a claim of bit-for-bit reproducibility or a complete corresponding-source distribution; see [build modifications](../docker/versity/UPSTREAM-MODIFICATIONS).
+- **Storage**: [90 Go package license entries](STORAGE-DEPENDENCY-LICENSES.csv), regenerated with go-licenses v2.0.1 against official v1.11.0 source (`e42ae7ab8107201e64e52ee024824e8cab3683b3`) on 2026-11-10. The Linux ARM64 binary records 77 dependency modules. License classifications: 32 MIT, 29 Apache-2.0, 18 BSD-3-Clause, 5 BSD-2-Clause, 5 MPL-2.0, 1 ISC; no unknown license reported. Preserve all applicable notices and MPL file source. The scanner warns about assembly it cannot analyze. LICENSE and NOTICE match upstream byte-for-byte. For Acta 0.12.1 the security patch changes only go.mod and go.sum. The inventory links for x/net, x/crypto, x/sync, x/sys and x/text were updated on 2026-12-14 after comparing the old and new BSD-3-Clause license texts. Compilation uses Go 1.27.5, `CGO_ENABLED=0` and `-buildvcs=false`, with explicit release metadata. This inventory is not a claim of bit-for-bit reproducibility or a complete corresponding-source distribution; see [build modifications](../docker/versity/UPSTREAM-MODIFICATIONS).
 - **Container OS**: 91 Debian packages inventoried in the tested backend. Their `/usr/share/doc/*/copyright` files remain in the image; they are independent distribution components, not automatically relicensed as AGPL. A published multi-platform image requires an exact per-platform SBOM/source/notice bundle. This task does not publish images.
 
 ### License-specific decisions

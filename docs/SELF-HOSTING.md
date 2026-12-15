@@ -99,7 +99,9 @@ VersityGW es un servicio S3 para guardar adjuntos privados. Las descargas pasan 
 Para preparar **v0.12.0 → v0.12.1**, consulta las
 [notas de v0.12.1](releases/v0.12.1.md#actualización-desde-v0120) y el
 [ensayo con datos ficticios](UPGRADE-REHEARSAL.md). No hay migraciones nuevas: se conservan las
-14 existentes. Node 26.13.1 y las cookies no cambian.
+14 existentes y las mismas cookies. Si administras tu propio archivo de Compose,
+actualiza PostgreSQL a `postgres:18.7-bookworm` y Node a `node:26.14.0-bookworm-slim`,
+incluida la inicialización de secretos. Reconstruye las imágenes con la versión autorizada.
 Si partes de v0.11.0, consulta primero las [notas de v0.12.0](releases/v0.12.0.md#actualización-desde-v0110): ese salto sí añade la fecha límite. Conserva configuración y volúmenes, actualiza frontend y
 backend juntos y recarga las pestañas. Comprueba el tag publicado y su commit
 antes de actualizar una instalación: la rama de preparación no es una release.
