@@ -7,7 +7,9 @@ import {
   Post,
   Query,
   Req,
+  Res,
 } from "@nestjs/common";
+import type { Response } from "express";
 import { z } from "zod";
 import {
   bulkUsersInput,
@@ -15,6 +17,7 @@ import {
   areaInput,
   areaUpdateInput,
   createUserInput,
+  memberCandidatesQuery,
   membersPageQuery,
   usersPageQuery,
   memberInput,
@@ -126,6 +129,18 @@ export class AdministrationController {
     @Param("projectId", ParseUUIDPipe) p: string,
   ) {
     return this.service.members(r.actor, p);
+  }
+  @Get("projects/:projectId/member-candidates")
+  memberCandidates(
+    @Req() r: ActorRequest,
+    @Param("projectId", ParseUUIDPipe) projectId: string,
+    @Query(new SchemaPipe(memberCandidatesQuery))
+    query: z.infer<typeof memberCandidatesQuery>,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.service.memberCandidates(r.actor, projectId, query, (seconds) =>
+      response.setHeader("Retry-After", String(seconds)),
+    );
   }
   @Get("projects/:projectId/members/page") membersPage(
     @Req() r: ActorRequest,

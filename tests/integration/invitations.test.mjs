@@ -537,6 +537,15 @@ test("HTTP exchange, private-route isolation, csrf/origin, no-store and independ
     401,
   );
   assert.equal((await http("/users", { session: s })).status, 401);
+  // Enviar incluso la cookie de invitación válida no concede una sesión de cuenta.
+  assert.equal(
+    (
+      await http(`/projects/${project.id}/member-candidates?q=persona`, {
+        session: s,
+      })
+    ).status,
+    401,
+  );
   assert.equal(
     (await http(path, { session: s, expected: randomUUID() })).status,
     401,
@@ -1077,6 +1086,13 @@ test("foreign organization scope is denied and invitation principals stay out of
   const { AdministrationService } =
     await import("../../app/backend/dist/administration/administration.service.js");
   const accounts = app.get(AdministrationService);
+  const candidates = await accounts.memberCandidates(
+    admin,
+    project.id,
+    { q: s.actor.username, match: "text", limit: 20 },
+    () => assert.fail("Límite inesperado"),
+  );
+  assert.ok(!candidates.items.some((u) => u.id === s.actor.id));
   assert.ok(!(await accounts.users(admin)).some((u) => u.id === s.actor.id));
   assert.ok(
     !(await accounts.members(admin, project.id)).some(

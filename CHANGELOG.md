@@ -6,6 +6,10 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 ## Unreleased
 
+### Added
+
+- **Buscar cuentas desde Miembros.** Quien administra un proyecto puede buscar personas de su institución por nombre o usuario y darles acceso sin crear otra cuenta. Si ya pertenecen al proyecto, Acta muestra el acceso actual antes de editarlo.
+
 ### Changed
 
 - **Node coherente en las imágenes.** Backend (compilación y ejecución), frontend, almacenamiento, inicialización de secretos y helpers usan `node:26.15.0-bookworm-slim`. La imagen de secretos conserva la paridad requerida por los scripts de respaldo.

@@ -473,6 +473,46 @@ export const memberView = z.strictObject({
   areaName: z.string().nullable(),
   active: z.boolean(),
 });
+export const memberCandidatesQuery = z
+  .strictObject({
+    q: z
+      .string()
+      .refine((value) => !/\p{Cc}/u.test(value))
+      .transform((value) => value.trim())
+      .pipe(z.string().min(3).max(200)),
+    match: z.enum(["text", "username-exact"]).default("text"),
+    limit: z
+      .preprocess(
+        (n) => (typeof n === "string" && /^\d+$/.test(n) ? Number(n) : n),
+        z.number().int().min(1).max(20),
+      )
+      .default(20),
+    cursor: z.string().min(1).max(1024).optional(),
+  })
+  .refine(
+    (d) =>
+      d.match !== "username-exact" ||
+      createUserInput.shape.username.safeParse(d.q).success,
+    { path: ["q"], message: "Revisa el nombre de usuario." },
+  );
+export const memberCandidateView = z.strictObject({
+  id,
+  displayName: z.string(),
+  username: z.string(),
+  alreadyMember: z.boolean(),
+});
+export type MemberCandidate = z.infer<typeof memberCandidateView>;
+export const memberCandidatesPage = z
+  .strictObject({
+    items: z.array(memberCandidateView).max(20),
+    hasMore: z.boolean(),
+    nextCursor: z.string().min(1).max(1024).nullable(),
+  })
+  .refine(
+    (p) =>
+      p.hasMore === (p.nextCursor !== null) &&
+      (!p.hasMore || p.items.length > 0),
+  );
 export const usersPageQuery = z.strictObject({
   q: z.string().trim().min(1).max(200).optional(),
   limit: z
@@ -1468,6 +1508,12 @@ export const contracts = {
     method: "GET",
     path: "/projects/:projectId/members",
     output: z.array(memberView),
+  },
+  memberCandidates: {
+    method: "GET",
+    path: "/projects/:projectId/member-candidates",
+    input: memberCandidatesQuery,
+    output: memberCandidatesPage,
   },
   membersPage: {
     method: "GET",

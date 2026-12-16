@@ -667,7 +667,7 @@ export function Members() {
   const selector = projectOnly ? members : users;
   // La búsqueda de la tabla no debe desmontar una edición del directorio.
   const canEdit =
-    selector.available && (members.available || !!members.controls.q);
+    users.available && (members.available || !!members.controls.q);
   if (areas.isPending || (members.isPending && !members.controls.q))
     return <LoadingState />;
   if (areas.error) return <ErrorState error={areas.error} />;
@@ -735,12 +735,7 @@ export function Members() {
       />
       <section className="panel">
         <h2>Asignar o actualizar acceso al proyecto</h2>
-        {projectOnly ? (
-          <Alert>
-            Para incorporar usuarios nuevos, solicita apoyo a la administración
-            de la institución. Puedes actualizar miembros existentes.
-          </Alert>
-        ) : (
+        {!projectOnly && (
           <DirectoryControls
             label="Buscar cuentas por nombre o usuario"
             state={users.controls}
@@ -749,10 +744,11 @@ export function Members() {
         {users.isPending && <LoadingState />}
         {canEdit && (
           <MemberAccessForm
-            key={JSON.stringify([projectId, selector.controls.q])}
+            key={JSON.stringify([projectId, users.controls.q])}
             projectId={projectId}
             members={members.data}
             areas={areas.data}
+            searchAccounts={projectOnly}
             users={projectOnly ? undefined : users.data}
             complete={members.complete}
             showUsernames={selector.searchable}

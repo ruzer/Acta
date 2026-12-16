@@ -334,6 +334,11 @@ it("la ayuda de accesos explica la precarga, los cambios y la confirmación prop
       "Quitar búsqueda",
       "Reintentar",
       "500",
+      "Buscar por nombre o usuario",
+      "Usuario exacto",
+      "3 caracteres",
+      "Acceso desactivado",
+      "Elegir",
     ])
       expect(text, path).toContain(label);
     expect(text, path).toMatch(/rol, área y estado actuales/);

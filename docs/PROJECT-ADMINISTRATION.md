@@ -67,6 +67,10 @@ Atención anuncia los envíos nuevos desde la visita anterior; cuenta cada enví
 
 ## Actualizar el acceso al proyecto
 
+Si administras solo el proyecto, usa **Buscar por nombre o usuario** para incorporar una cuenta existente. Escribe al menos 3 caracteres y pulsa **Buscar** o Intro. Los acentos cuentan. Marca **Usuario exacto** para buscar un usuario completo. Aparecen hasta 20 personas por vez. Con **Ver más** puedes seguir. Si alcanzas el límite, espera un minuto antes de volver a buscar.
+
+Compara nombre y usuario antes de pulsar **Elegir**. **Ya está en el proyecto** indica que hay un registro. Al elegirlo, Acta comprueba si **Ya tiene acceso** o si tiene el **Acceso desactivado**. Solo marca el acceso como activo si corresponde. Si la persona aún no tiene cuenta, pide apoyo a la administración de la institución.
+
 En **Miembros**, el formulario **Asignar o actualizar acceso al proyecto** conserva el orden Usuario, Rol, Área y Acceso al proyecto activo.
 
 1. Elige la cuenta. Si ya pertenece al proyecto, se cargan su rol, área y estado actuales, incluso si su acceso está inactivo. En el directorio institucional aparece «ya está en el proyecto» junto al nombre.
@@ -75,7 +79,7 @@ En **Miembros**, el formulario **Asignar o actualizar acceso al proyecto** conse
 4. Si quitas tu propia Administración o desactivas tu acceso, aparece «Estás quitando tu propio acceso de administración». Acta comprueba la lista completa, aunque hayas buscado un nombre. Si nadie más tiene Administración activa, aparece además «Eres la única administración activa de este proyecto; después solo la administración de la institución podrá devolverla». Revisa esa consecuencia antes de confirmar. Si la comprobación falla, vuelve a pulsar **Guardar acceso al proyecto** cuando recuperes la conexión.
 5. Comprueba **Operación guardada.** Si aparece un error, los valores propuestos permanecen para corregirlos. El servidor sigue validando los permisos y las asignaciones activas; una confirmación no omite esas reglas.
 
-Estos avisos ayudan a decidir; no agregan una prohibición de retirar al último administrador ni cambian permisos. Tampoco amplían el directorio de usuarios: quien no administra la institución conserva el aviso actual y la selección de miembros existentes.
+Estos avisos ayudan a decidir; no agregan una prohibición de retirar al último administrador ni cambian permisos. El directorio completo sigue reservado a la administración de la institución. La búsqueda del proyecto solo incluye cuentas activas de esa institución y excluye las invitaciones por enlace.
 
 ## Localizar personas en listas grandes
 
@@ -85,4 +89,10 @@ En **Miembros**, la búsqueda de la tabla recorre los accesos del proyecto. Si a
 
 ### Compatibilidad al actualizar
 
-Actualiza el servidor antes que la interfaz o junto con ella. Las nuevas lecturas son `GET /api/v1/users/page` y `GET /api/v1/projects/:projectId/members/page`. Las rutas anteriores siguen devolviendo arreglos con un máximo de 500 filas y los mismos permisos. Los clientes anteriores y los selectores del editor conservan ese límite. Consulta el [diseño aprobado](MEMBER-DIRECTORY-DESIGN.md) para ver los filtros y el orden.
+Actualiza el servidor antes que la interfaz o junto con ella. Las nuevas lecturas son `GET /api/v1/users/page` y `GET /api/v1/projects/:projectId/members/page`. Para incorporar cuentas se necesita además `GET /api/v1/projects/:projectId/member-candidates`. Las rutas anteriores siguen devolviendo arreglos con un máximo de 500 filas y los mismos permisos. Los clientes anteriores y los selectores del editor conservan ese límite. Consulta el [diseño aprobado](MEMBER-DIRECTORY-DESIGN.md) para ver los filtros y el orden.
+
+### Privacidad de la búsqueda
+
+Quien administra un proyecto puede encontrar nombres y usuarios de otras áreas de su institución. El límite de 60 consultas por minuto por cuenta incluye todos los proyectos, modos y páginas. Reduce las consultas masivas, aunque permite descubrir nombres con búsquedas sucesivas. La tabla interna `InvitationRateBucket` cuenta también estas consultas con claves separadas y sin guardar el texto. La bitácora registra los cambios de acceso. No guarda búsquedas ni resultados.
+
+Antes de habilitar la búsqueda, revisa el registro de accesos de nginx y de cualquier proxy o herramienta de monitoreo. Excluye los parámetros de la ruta de candidatos. La dirección completa incluye lo que se escribió y un registro predeterminado podría conservarlo. Compruébalo con un nombre ficticio.

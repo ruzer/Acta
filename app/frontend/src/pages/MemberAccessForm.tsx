@@ -1,5 +1,17 @@
-import { useId, useRef, useState, type FormEvent } from "react";
-import { roles, roleLabels, type MemberView } from "@requirements/contracts";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { MemberCandidateSearch } from "./MemberCandidateSearch";
+import {
+  type MemberCandidate,
+  roles,
+  roleLabels,
+  type MemberView,
+} from "@requirements/contracts";
 import { otherAdministrator } from "./use-directory";
 import { api } from "../api";
 import { sessionPresentationUserId } from "../session-presentation";
@@ -31,15 +43,18 @@ export function MemberAccessForm({
   onDone,
   complete = true,
   showUsernames = false,
+  searchAccounts = false,
 }: {
   projectId: string;
   members: MemberView[];
   users?: Account[];
   complete?: boolean;
   showUsernames?: boolean;
+  searchAccounts?: boolean;
   areas: Area[];
   onDone: () => void;
 }) {
+  const [candidate, setCandidate] = useState<MemberCandidate>();
   const [selection, setSelection] = useState<Selection>(empty);
   const [savedMembers, setSavedMembers] = useState<
     Record<
@@ -59,6 +74,15 @@ export function MemberAccessForm({
   const [selectedMember, setSelectedMember] = useState<MemberView>();
   const busy = saving || checking;
   const busyRef = useRef(false);
+  const userField = useRef<HTMLSelectElement>(null);
+  const focusFrom = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    if (checking || !focusFrom.current) return;
+    // El selector ya está habilitado. Respeta el foco si se movió durante la consulta.
+    if (document.activeElement === focusFrom.current)
+      userField.current?.focus();
+    focusFrom.current = null;
+  }, [checking, selection]);
   const saveButton = useRef<HTMLButtonElement>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const summaryId = useId();
@@ -69,7 +93,9 @@ export function MemberAccessForm({
       ? saved.value
       : members.find((m) => m.userId === userId);
   }
-  const member = currentMember(selection.userId) ?? selectedMember;
+  const member = candidate
+    ? selectedMember
+    : (currentMember(selection.userId) ?? selectedMember);
   const areaName = (id: string | null) =>
     id
       ? areas.find((a) => a.id === id)?.name ||
@@ -102,14 +128,30 @@ export function MemberAccessForm({
       username: m.username,
       active: true,
     }));
+  // El filtro de la tabla puede ocultar la fila que se está editando.
+  const selectedAccount =
+    candidate ??
+    (selectedMember && {
+      id: selectedMember.userId,
+      username: selectedMember.username,
+      displayName: selectedMember.displayName,
+    });
+  if (
+    searchAccounts &&
+    selectedAccount &&
+    !accounts.some((u) => u.id === selectedAccount.id)
+  )
+    accounts.push({ ...selectedAccount, active: true });
   const memberIds = new Set(members.map((m) => m.userId));
   const shownAreas = areas.filter((a) => a.active || a.id === member?.areaId);
 
-  async function choose(userId: string) {
+  async function choose(userId: string, person?: MemberCandidate) {
     if (busyRef.current) return;
+    const trigger = document.activeElement;
+    setCandidate(person);
     setRetryId("");
     let current = currentMember(userId);
-    if (userId && !current && !complete) {
+    if (userId && (person || (!current && !complete))) {
       busyRef.current = true;
       setChecking(true);
       setSelection(empty);
@@ -119,6 +161,8 @@ export function MemberAccessForm({
       try {
         const page = await api("membersPage", { projectId }, { userId });
         current = page.items[0];
+        if (!current && person?.alreadyMember)
+          throw new Error("El acceso cambió. Vuelve a buscar la cuenta.");
       } catch (e) {
         setError((e as Error).message);
         setRetryId(userId);
@@ -129,7 +173,7 @@ export function MemberAccessForm({
       }
     }
     setSelectedMember(current);
-
+    if (person) focusFrom.current = trigger;
     setSelection(
       current
         ? {
@@ -246,8 +290,23 @@ export function MemberAccessForm({
   };
   return (
     <>
+      {searchAccounts && (
+        <MemberCandidateSearch
+          key={sessionPresentationUserId()}
+          projectId={projectId}
+          busy={busy}
+          selectedId={member?.userId}
+          onChoose={(person) => void choose(person.id, person)}
+        />
+      )}
       <form onSubmit={submit} noValidate>
+        {candidate && member && (
+          <p role="status">
+            {member.active ? "Ya tiene acceso" : "Acceso desactivado"}
+          </p>
+        )}
         <Select
+          ref={userField}
           label="Usuario"
           name="userId"
           required
@@ -255,13 +314,20 @@ export function MemberAccessForm({
           error={errors.userId}
           disabled={busy}
           aria-busy={busy}
-          onChange={(e) => choose(e.target.value)}
+          onChange={(e) =>
+            choose(
+              e.target.value,
+              candidate?.id === e.target.value ? candidate : undefined,
+            )
+          }
         >
           <option value="">Selecciona una cuenta</option>
           {accounts.map((u) => (
             <option key={u.id} value={u.id}>
               {u.displayName}
-              {showUsernames && u.username ? " · " + u.username : ""}
+              {(showUsernames || candidate?.id === u.id) && u.username
+                ? " · " + u.username
+                : ""}
               {users && (memberIds.has(u.id) || selectedMember?.userId === u.id)
                 ? " · ya está en el proyecto"
                 : ""}
@@ -321,7 +387,10 @@ export function MemberAccessForm({
           <Alert error>
             {error}{" "}
             {retryId && (
-              <Button tone="secondary" onClick={() => void choose(retryId)}>
+              <Button
+                tone="secondary"
+                onClick={() => void choose(retryId, candidate)}
+              >
                 Reintentar
               </Button>
             )}

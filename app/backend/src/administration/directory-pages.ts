@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { BadRequestException } from "@nestjs/common";
 import type { Prisma, User } from "@prisma/client";
 import {
+  memberCandidatesPage,
+  type memberCandidatesQuery,
   memberView,
   usersPageView,
   membersPageView,
@@ -42,13 +44,18 @@ function accounts(actor: User, q?: string): Prisma.UserWhereInput {
   };
 }
 
-function pagination(actor: User, query: Query, projectId?: string) {
+function pagination(
+  actor: User,
+  query: Query,
+  projectId?: string,
+  match?: string,
+) {
   const { cursor, limit, q, userId } = query;
   // La huella detecta cambios de consulta. Los permisos y filtros se aplican
   // de nuevo, incluso al comprobar la fila que marca el comienzo de página.
   function encode(id: string) {
     const scope = JSON.stringify([
-      projectId ? "members" : "users",
+      match ? "candidates:" + match : projectId ? "members" : "users",
       actor.id,
       actor.organizationId,
       projectId,
@@ -73,6 +80,7 @@ function pagination(actor: User, query: Query, projectId?: string) {
     throw invalid;
   return {
     id,
+    encode,
     invalid,
     window: { take: limit + 1, ...(id && { cursor: { id }, skip: 1 }) },
     page<T extends { id: string }, V>(
@@ -130,4 +138,47 @@ export async function readMembersPage(
     ...p.window,
   });
   return serialize(membersPageView, p.page(rows, total, toMemberView));
+}
+
+export async function readCandidates(
+  tx: Tx,
+  actor: User,
+  projectId: string,
+  query: z.infer<typeof memberCandidatesQuery>,
+) {
+  const { match, q, limit } = query;
+  const p = pagination(actor, query, projectId, match);
+  const where: Prisma.UserWhereInput = {
+    ...accounts(actor, match === "text" ? q : undefined),
+    active: true,
+    ...(match === "username-exact" && {
+      username: { equals: q.replace(/[\\_]/g, "\\$&"), mode: "insensitive" },
+    }),
+  };
+  if (p.id && !(await tx.user.count({ where: { ...where, id: p.id } })))
+    throw p.invalid;
+  const rows = await tx.user.findMany({
+    where,
+    orderBy: [{ username: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      username: true,
+      displayName: true,
+      ProjectMember_user: {
+        where: { projectId },
+        select: { id: true },
+        take: 1,
+      },
+    },
+    ...p.window,
+  });
+  const hasMore = rows.length > limit;
+  return serialize(memberCandidatesPage, {
+    items: rows.slice(0, limit).map(({ ProjectMember_user, ...user }) => ({
+      ...user,
+      alreadyMember: ProjectMember_user.length > 0,
+    })),
+    hasMore,
+    nextCursor: hasMore ? p.encode(rows[limit - 1]!.id) : null,
+  });
 }

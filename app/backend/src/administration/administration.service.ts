@@ -1,7 +1,10 @@
+import { incrementBucket } from "../common/rate-bucket.js";
 import { resolveAppearance } from "../settings/appearance.js";
 import {
   ConflictException,
   Injectable,
+  HttpException,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { z } from "zod";
@@ -12,6 +15,7 @@ import {
   areaView,
   createUserInput,
   memberInput,
+  memberCandidatesQuery,
   membersPageQuery,
   usersPageQuery,
   organizationView,
@@ -30,11 +34,12 @@ import {
   serialize,
   Tx,
 } from "../common/http.js";
-import { hashPassword, publicUser } from "../auth/auth.service.js";
+import { hash, hashPassword, publicUser } from "../auth/auth.service.js";
 import { AccessService } from "./access.service.js";
 import { assignableArea } from "./area-rules.js";
 import { ResponsesService } from "../responses/responses.service.js";
 import {
+  readCandidates,
   readUsersPage,
   readMembersPage,
   toMemberView,
@@ -523,6 +528,39 @@ export class AdministrationService {
       async (tx) => {
         await this.access.organizationAdmin(tx, actor);
         return readUsersPage(tx, actor, query);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+  async memberCandidates(
+    actor: User,
+    projectId: string,
+    query: z.infer<typeof memberCandidatesQuery>,
+    retryAfter: (seconds: number) => void,
+  ) {
+    await this.access.membershipAdmin(this.db, actor, projectId);
+    const minute = Math.floor(Date.now() / 60000);
+    const expiresAt = new Date((minute + 1) * 60000);
+    const key = hash(
+      `member-directory:v1:${actor.organizationId}:${actor.id}:${minute}`,
+    );
+    // La cuota se confirma incluso cuando la consulta excede el límite.
+    const count = await incrementBucket(this.db, key, expiresAt);
+    if (count > 60) {
+      if (count === 61)
+        Logger.warn("MEMBER_DIRECTORY_RATE_LIMITED", "Administration");
+      retryAfter(
+        Math.max(1, Math.ceil((expiresAt.getTime() - Date.now()) / 1000)),
+      );
+      throw new HttpException(
+        "Has realizado muchas búsquedas. Espera un minuto y vuelve a intentar.",
+        429,
+      );
+    }
+    return this.db.$transaction(
+      async (tx) => {
+        await this.access.membershipAdmin(tx, actor, projectId);
+        return readCandidates(tx, actor, projectId, query);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );

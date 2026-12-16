@@ -60,7 +60,7 @@ test("Miembros conserva valores vigentes y confirma el ascenso sin conceder dire
     await ana.goto(`/projects/${project.id}/members`);
     await expect(
       ana.getByText(
-        "Para incorporar usuarios nuevos, solicita apoyo a la administración de la institución. Puedes actualizar miembros existentes.",
+        "Busca una cuenta existente para darle acceso a este proyecto. Para crear una cuenta nueva, solicita apoyo a la administración de la institución.",
       ),
     ).toBeVisible();
     const user = ana.getByLabel("Usuario", { exact: true });

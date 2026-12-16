@@ -1,3 +1,4 @@
+import { incrementBucket } from "../common/rate-bucket.js";
 import { HttpException, Injectable, Logger } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
 import { Database } from "../database/database.module.js";
@@ -43,18 +44,18 @@ export class InvitationAuthService {
     // Capability limits apply only after verification. Untrusted values never
     // allocate one bucket per arbitrary token or forwarding header.
     const key = hash(`invitation:${category}:${bucket}:${subject}`);
-    const count = await this.db.invitationRateBucket.upsert({
-      where: { key },
-      create: { key, count: 1, expiresAt: new Date((bucket + 1) * windowMs) },
-      update: { count: { increment: 1 } },
-    });
+    const count = await incrementBucket(
+      this.db,
+      key,
+      new Date((bucket + 1) * windowMs),
+    );
     // Operational security events are bounded per bucket. No token, identity,
     // IP, header, URL, or request body reaches the logger.
-    if (category.startsWith("invalid-") && count.count === 1)
+    if (category.startsWith("invalid-") && count === 1)
       this.logger.warn({ event: "INVITATION_ACCESS_DENIED", category });
-    if (count.count === maximum + 1)
+    if (count === maximum + 1)
       this.logger.warn({ event: "INVITATION_RATE_LIMITED", category });
-    if (count.count > maximum)
+    if (count > maximum)
       throw new HttpException(
         "Demasiados intentos. Intenta de nuevo más tarde.",
         429,
