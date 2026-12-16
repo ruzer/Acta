@@ -721,6 +721,15 @@ export const responseView = z.strictObject({
   revisions: z.array(responseRevisionView),
   nextQuestionId: id.nullable(),
 });
+export const responseContextView = z.strictObject({
+  response: responseView,
+  requirement: z.strictObject({
+    required: z.boolean(),
+    source: z.literal("ASSIGNMENT"),
+    assignmentId: id,
+    updatedAt: z.iso.datetime(),
+  }),
+});
 export const personalQuestionView = z.strictObject({
   currentSubmission: z.boolean(),
   hasSubmission: z.boolean().default(false),
@@ -757,6 +766,7 @@ export const personalProjectView = z.strictObject({
 });
 export type ResponseContent = z.infer<typeof responseContent>;
 export type ResponseView = z.infer<typeof responseView>;
+export type ResponseContextView = z.infer<typeof responseContextView>;
 export type PersonalProjectView = z.infer<typeof personalProjectView>;
 export type EvidenceView = z.infer<typeof evidenceView>;
 export type ResponseQuestionView = z.infer<typeof responseQuestionView>;
@@ -1186,6 +1196,11 @@ export const contracts = {
     path: "/invitations/access/questions/:id",
     output: responseView,
   },
+  invitationResponseContext: {
+    method: "GET",
+    path: "/invitations/access/questions/:id/response-context",
+    output: responseContextView,
+  },
   invitationSave: {
     method: "PUT",
     path: "/invitations/access/questions/:id/draft",
@@ -1375,6 +1390,11 @@ export const contracts = {
     method: "GET",
     path: "/projects/:projectId/questions/:id/response",
     output: responseView,
+  },
+  getResponseContext: {
+    method: "GET",
+    path: "/projects/:projectId/questions/:id/response-context",
+    output: responseContextView,
   },
   getDraft: {
     method: "GET",

@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { config } from "dotenv";
 import pg from "pg";
+import { responseView } from "@requirements/contracts";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
@@ -82,6 +83,9 @@ async function req(
       "Content-Type": binary ? "application/octet-stream" : "application/json",
       ...(session
         ? { Cookie: session.cookie, "X-CSRF-Token": session.csrf }
+        : {}),
+      ...(session?.invitationId
+        ? { "X-Invitation-Id": session.invitationId }
         : {}),
       ...(metadata
         ? {
@@ -578,6 +582,10 @@ test("T06/T18 roles, otro participante, otra organización y proyecto no acceden
   };
   foreignOrganizationSession = session;
   assert.equal((await req(path(q) + "/response", { session })).status, 401);
+  assert.equal(
+    (await req(path(q) + "/response-context", { session })).status,
+    401,
+  );
   for (const session of [admin, analyst, viewer])
     assert.equal(
       (
@@ -610,6 +618,7 @@ test("Condición usa envío del padre, conserva hijo e invalida vigencia sin bor
   await submit(parent);
   const off = await view(child);
   assert.equal(off.question.applicability, "DISABLED");
+  assert.deepEqual((await ok(path(child) + "/response-context")).response, off);
   assert.equal(off.draft.answer, "Otro borrador conservado");
   assert.equal(off.revisions[0].current, false);
   assert.equal(
@@ -1106,6 +1115,234 @@ test(
     assert.equal(await db.auditEvent.count({ where: auditWhere }), before + 1);
   },
 );
+async function publishContextQuestion(
+  code,
+  required,
+  assigned,
+  type = "SHORT_TEXT",
+) {
+  const template = of(type);
+  const post = (url, body) =>
+    ok(url, { session: analyst, method: "POST", body });
+  const q = await post(`/projects/${project.id}/questions`, {
+    externalId: code,
+    title: code,
+    question: "¿Qué información falta?",
+    type,
+    sectionId: template.sectionId,
+    responsibleAreaId: member.areaId,
+    config: template.config,
+    required,
+    priority: "P1",
+    order:
+      100 + (await db.question.count({ where: { projectId: project.id } })),
+  });
+  const assignedQuestion = await post(path(q) + "/assign", {
+    projectMemberId: member.id,
+    required: assigned,
+    expectedVersion: q.lockVersion,
+  });
+  return post(path(q) + "/publish", {
+    expectedVersion: assignedQuestion.lockVersion,
+  });
+}
+
+async function inviteTo(q) {
+  const link = await ok(`/projects/${project.id}/invitations`, {
+    session: analyst,
+    method: "POST",
+    body: {
+      requestId: randomUUID(),
+      label: "Prueba de contexto",
+      questionIds: [q.id],
+      areaId: member.areaId,
+      identity: { name: "Persona ficticia" },
+      allowEvidence: true,
+    },
+  });
+  const exchange = await req("/invitations/access/exchange", {
+    session: null,
+    method: "POST",
+    body: { token: new URL(link.url).hash.slice(1) },
+  });
+  assert.equal(exchange.status, 201);
+  return {
+    cookie: exchange.headers.get("set-cookie").split(";")[0],
+    csrf: exchange.data.csrfToken,
+    invitationId: link.invitation.id,
+  };
+}
+
+function commandEvents(commands) {
+  return db.auditEvent.findMany({
+    where: { requestId: { in: commands.map((c) => c.body.requestId) } },
+    select: {
+      id: true,
+      actorId: true,
+      requestId: true,
+      payloadHash: true,
+      result: true,
+    },
+    orderBy: { id: "asc" },
+  });
+}
+
+async function recordCommands(q, session) {
+  const prefix = session.invitationId
+    ? `/invitations/access/questions/${q.id}`
+    : path(q);
+  const url = session.invitationId ? prefix : prefix + "/response";
+  const commands = [];
+  let current = await ok(url, { session });
+  async function command(suffix, data, method = "POST") {
+    const body = {
+      ...data,
+      expectedVersion: current.lockVersion,
+      requestId: randomUUID(),
+    };
+    current = await ok(url + suffix, { session, method, body });
+    assert.deepEqual(responseView.parse(current), current);
+    assert.equal("requirement" in current, false);
+    commands.push({ suffix, method, body, result: current });
+  }
+  await command("/draft", { ...blank, answer: "Respuesta anterior" }, "PUT");
+  const file = await ok(prefix + "/evidence", {
+    session,
+    method: "POST",
+    binary: pdf,
+    metadata: { originalName: "anexo.pdf", requestId: randomUUID() },
+  });
+  await command("/evidence/attach", { evidenceId: file.id });
+  await command("/evidence/remove", { evidenceId: file.id });
+  await command("/submit", {});
+  const events = await commandEvents(commands);
+  assert.equal(events.length, 4);
+  const assignment = await db.questionAssignment.findFirstOrThrow({
+    where: { questionId: q.id, member: { userId: events[0].actorId } },
+  });
+  for (const c of commands) {
+    const event = events.find((e) => e.requestId === c.body.requestId);
+    assert.deepEqual(event.result, c.result);
+    assert.match(event.payloadHash, /^[a-f0-9]{64}$/);
+  }
+  return { session, url, prefix, commands, assignment, events };
+}
+
+async function verifyReplay({
+  session,
+  url,
+  prefix,
+  commands,
+  assignment,
+  events,
+}) {
+  // Simula un cambio de compromiso, sin cambiar la respuesta ni el alcance de la invitación.
+  const changed = await db.questionAssignment.update({
+    where: { id: assignment.id },
+    data: { required: !assignment.required },
+  });
+  const contextUrl = prefix + "/response-context";
+  const context = await ok(contextUrl, { session });
+  assert.deepEqual(context.requirement, {
+    required: changed.required,
+    source: "ASSIGNMENT",
+    assignmentId: changed.id,
+    updatedAt: changed.updatedAt.toISOString(),
+  });
+  assert.deepEqual(context.response, await ok(url, { session }));
+  assert.equal(context.response.revisions.length, 1);
+  assert.equal(context.response.revisions[0].answer, "Respuesta anterior");
+  for (const { suffix, method, body, result } of commands) {
+    assert.deepEqual(await ok(url + suffix, { session, method, body }), result);
+    assert.equal(
+      (
+        await req(url + suffix, {
+          session,
+          method,
+          body: { ...body, expectedVersion: body.expectedVersion + 1 },
+        })
+      ).status,
+      409,
+    );
+  }
+  assert.deepEqual(await ok(contextUrl, { session }), context);
+  assert.deepEqual(await commandEvents(commands), events);
+}
+
+test("Contexto: los reintentos con cuenta e invitación conservan resultados y huellas sin añadir revisiones ni auditorías", async () => {
+  const q = await publishContextQuestion("CTX-HIST", true, true);
+  const guest = await inviteTo(q);
+  const accountHistory = await recordCommands(q, stakeholder);
+  const guestHistory = await recordCommands(q, guest);
+  assert.notEqual(accountHistory.assignment.id, guestHistory.assignment.id);
+  assert.equal(accountHistory.assignment.required, true);
+  assert.equal(guestHistory.assignment.required, false);
+  const counts = async () => [
+    await db.auditEvent.count(),
+    await db.responseRevision.count(),
+  ];
+  const beforeReplay = await counts();
+  await verifyReplay(accountHistory);
+  await verifyReplay(guestHistory);
+  assert.deepEqual(await counts(), beforeReplay);
+  const outside = `/invitations/access/questions/${of("NUMBER").id}/response-context`;
+  assert.equal((await req(outside, { session: guest })).status, 404);
+  for (const [session, status] of [
+    [null, 401],
+    [analyst, 403],
+    [other, 404],
+  ])
+    assert.equal(
+      (await req(path(q) + "/response-context", { session })).status,
+      status,
+    );
+});
+
+test("Contexto: la pregunta y la asignación conservan sus cuatro combinaciones sin cambiar las reglas de envío", async () => {
+  for (const required of [false, true])
+    for (const assigned of [false, true]) {
+      const q = await publishContextQuestion(
+        `CTX-${required}-${assigned}`,
+        required,
+        assigned,
+      );
+      const read = () => ok(path(q) + "/response-context");
+      const context = await read();
+      assert.deepEqual(context.response, await view(q));
+      assert.equal(context.response.question.required, required);
+      assert.equal(context.requirement.required, assigned);
+      assert.equal(context.requirement.assignmentId, q.assignments[0].id);
+      for (const comment of ["", "Sin datos disponibles"]) {
+        const draft = await save(q, { comment });
+        assert.deepEqual((await read()).response, draft);
+        const sent = await req(path(q) + "/response/submit", {
+          method: "POST",
+          body: { requestId: randomUUID(), expectedVersion: draft.lockVersion },
+        });
+        assert.equal(sent.status, !required && comment ? 201 : 422);
+      }
+    }
+  const matrix = await publishContextQuestion(
+    "CTX-MATRIZ",
+    true,
+    false,
+    "MATRIX",
+  );
+  const draft = await save(matrix, { answer: { RECIBIR: "SOLICITANTE" } });
+  const context = await ok(path(matrix) + "/response-context");
+  assert.equal(context.requirement.required, false);
+  assert.deepEqual(context.response, draft);
+  assert.equal(
+    (
+      await req(path(matrix) + "/response/submit", {
+        method: "POST",
+        body: { requestId: randomUUID(), expectedVersion: draft.lockVersion },
+      })
+    ).status,
+    422,
+  );
+});
+
 test("Descarga deniega proyecto ajeno, otra persona, viewer, asignación retirada y sesión revocada", async () => {
   const url = `/projects/${project.id}/evidence/${historicalEvidence.id}/download`;
   for (const session of [other, viewer])
@@ -1152,6 +1389,7 @@ test("Descarga deniega proyecto ajeno, otra persona, viewer, asignación retirad
     },
   });
   assert.equal((await req(url)).status, 404);
+  assert.equal((await req(path(q) + "/response-context")).status, 404);
   assert.equal(
     (
       await req(path(q) + "/response/submit", {

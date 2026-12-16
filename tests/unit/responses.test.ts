@@ -5,6 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import {
+  contracts,
+  responseContextView,
+  responseView,
   saveDraftInput,
   ResponseContent,
   ResponseQuestionView,
@@ -36,6 +39,56 @@ const q = (
   ],
 });
 describe("Contrato y reglas de respuesta", () => {
+  it("separa el compromiso actual de las lecturas y comandos anteriores", () => {
+    const routes = [
+      [
+        contracts.getResponseContext,
+        "/projects/:projectId/questions/:id/response-context",
+      ],
+      [
+        contracts.invitationResponseContext,
+        "/invitations/access/questions/:id/response-context",
+      ],
+    ] as const;
+    for (const [route, path] of routes) {
+      expect(route.method).toBe("GET");
+      expect(route.path).toBe(path);
+      expect(route.output).toBe(responseContextView);
+    }
+    expect(responseContextView.shape.response).toBe(responseView);
+    for (const operation of [
+      contracts.getResponse,
+      contracts.getDraft,
+      contracts.saveDraft,
+      contracts.submitResponse,
+      contracts.attachEvidenceToDraft,
+      contracts.removeDraftEvidence,
+      contracts.invitationResponse,
+      contracts.invitationSave,
+      contracts.invitationSubmit,
+      contracts.invitationAttach,
+      contracts.invitationRemove,
+    ])
+      expect(operation.output).toBe(responseView);
+    const requirement = {
+      required: false,
+      source: "ASSIGNMENT",
+      assignmentId: randomUUID(),
+      updatedAt: "2026-12-15T18:00:00.000Z",
+    };
+    const schema = responseContextView.shape.requirement;
+    expect(schema.parse(requirement)).toEqual(requirement);
+    for (const invalid of [
+      { required: undefined },
+      { source: "QUESTION" },
+      { assignmentId: "1" },
+      { updatedAt: "ayer" },
+      { userId: randomUUID() },
+    ])
+      expect(schema.safeParse({ ...requirement, ...invalid }).success).toBe(
+        false,
+      );
+  });
   it("consulta se guarda incompleta y un envío explícito válido puede consumirla", () => {
     expect(() =>
       validateAnswer(
