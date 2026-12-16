@@ -39,6 +39,7 @@ import {
 import { evidenceDownloadReason } from "../ui/control-availability";
 import { StatusChip } from "../ui/semantic";
 import { ParticipantIcon } from "./ParticipantIcon";
+import { useResponseRequirement } from "./use-response-requirement";
 import { AnswerControl, answerText } from "./AnswerControl";
 import { ResponseProgress } from "./ResponseProgress";
 import { SaveStatus } from "./SaveStatus";
@@ -63,26 +64,28 @@ const initial = (v: ResponseView): ResponseContent => {
 export function Respond({ userId }: { userId: string }) {
   const { projectId = "", id = "" } = useParams();
   const q = useQuery({
-    queryKey: ["response", projectId, id],
-    queryFn: () => api("getResponse", { projectId, id }),
+    queryKey: ["response-context", projectId, id],
+    queryFn: () => api("getResponseContext", { projectId, id }),
     staleTime: 0,
     gcTime: 0,
   });
   if (q.isPending) return <LoadingState skeleton />;
   if (q.error)
     return <ErrorState error={q.error} retry={() => void q.refetch()} />;
+  const { response, requirement } = q.data;
   if (
-    q.data.revisions.length > 0 ||
-    q.data.reviewStatus === "VALIDATED" ||
-    q.data.reviewStatus === "NOT_APPLICABLE" ||
-    q.data.question.applicability !== "ENABLED"
+    response.revisions.length > 0 ||
+    response.reviewStatus === "VALIDATED" ||
+    response.reviewStatus === "NOT_APPLICABLE" ||
+    response.question.applicability !== "ENABLED"
   )
-    return <SubmittedResponseContent data={q.data} projectId={projectId} />;
+    return <SubmittedResponseContent data={response} projectId={projectId} />;
   return (
     <ResponseEditor
       key={projectId + id}
       userId={userId}
-      data={q.data}
+      data={response}
+      required={requirement.required}
       projectId={projectId}
       id={id}
     />
@@ -91,16 +94,22 @@ export function Respond({ userId }: { userId: string }) {
 function ResponseEditor({
   userId,
   data,
+  required,
   projectId,
   id,
 }: {
   userId: string;
   data: ResponseView;
+  required: boolean;
   projectId: string;
   id: string;
 }) {
   const client = useQueryClient(),
     navigate = useNavigate();
+  const requirement = useResponseRequirement(
+    () => api("getResponseContext", { projectId, id }),
+    required,
+  );
   const [server, setServer] = useState(data),
     [editing, setEditing] = useState(!!data.draft || !data.revisions.length);
   const form = useForm<ResponseContent>({ defaultValues: initial(data) }),
@@ -292,6 +301,7 @@ function ResponseEditor({
   }
   function accept(v: ResponseView, sent?: ResponseContent) {
     const current = form.getValues();
+    if (v !== serverRef.current) void requirement.refresh();
     serverRef.current = v;
     setServer(v);
     form.reset(initial(v));
@@ -482,7 +492,7 @@ function ResponseEditor({
         "submitResponse",
         { projectId, id },
         { ...payload, requestId: requestId("submit", payload) },
-      );
+      ).catch(requirement.onSubmitError);
       accept(result);
       setEditing(false);
       setMessage("Respuesta enviada. Pendiente de revisión.");
@@ -795,6 +805,7 @@ function ResponseEditor({
                 <AnswerControl
                   compact
                   question={server.question}
+                  requirementHint={requirement.hint}
                   value={values.answer}
                   onChange={(a) => {
                     form.setValue("answer", a, { shouldDirty: true });

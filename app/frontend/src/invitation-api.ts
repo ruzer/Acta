@@ -9,7 +9,7 @@ type Key =
   | "invitationExchange"
   | "invitationAccess"
   | "invitationLogout"
-  | "invitationResponse"
+  | "invitationResponseContext"
   | "invitationSave"
   | "invitationSubmit"
   | "invitationAttach"

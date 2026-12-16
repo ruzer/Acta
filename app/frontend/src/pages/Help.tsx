@@ -48,7 +48,8 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
               está disponible. Puedes seguir respondiendo después del plazo.
               Revisa tu avance; <strong>No aplica</strong> no cuenta. Abre el
               proyecto y pulsa <strong>Responder</strong>. Revisa los límites y
-              el contador; no inventes información.
+              el contador. Si es opcional para ti y la envías sin respuesta,
+              explica el motivo en el comentario.
             </li>
             <li>
               Acta guarda el borrador tras una pausa. Espera el aviso; aún no lo
@@ -243,9 +244,11 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
               En <strong>Cuestionario</strong> → <strong>Organizar</strong> →{" "}
               <strong>Seleccionar preguntas</strong>, elige el alcance. Pulsa{" "}
               <strong>Agregar participantes</strong>, marca personas y elige si
-              su respuesta será obligatoria. Pulsa <strong>Revisar lote</strong>{" "}
-              y confirma la cantidad indicada. Vuelve a seleccionar solo lo
-              autorizado: <strong>Publicar seleccionadas</strong> →{" "}
+              su respuesta será obligatoria. Esta elección determina quién debe
+              responder, aunque la pregunta diga otra cosa. Pulsa{" "}
+              <strong>Revisar lote</strong> y confirma la cantidad indicada.
+              Vuelve a seleccionar solo lo autorizado:{" "}
+              <strong>Publicar seleccionadas</strong> →{" "}
               <strong>Revisar lote</strong>, revisa y confirma. Asignar no
               publica.
             </li>
@@ -359,7 +362,9 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
               En <strong>Mis proyectos</strong>, pulsa{" "}
               <strong>Revisar respuestas</strong> en el proyecto del piloto y
               abre la pregunta. Lee el enunciado y las aportaciones de cada
-              persona; no supongas que todas dicen lo mismo.
+              persona. La misma pregunta puede ser obligatoria para una persona
+              y opcional para otra. Un envío no significa que se haya aprobado
+              su contenido.
             </li>
             <li>
               Consulta los archivos adjuntos que tengas permiso de ver. Si falta

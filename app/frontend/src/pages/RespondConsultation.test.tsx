@@ -98,7 +98,11 @@ const reverted: ResponseView = {
 function open(undo: () => Promise<ResponseView> = async () => reverted) {
   let writes = 0;
   vi.mocked(api).mockImplementation(async (key) => {
-    if (key === "getResponse") return response as never;
+    if (key === "getResponseContext")
+      return {
+        response,
+        requirement: { required: response.question.required },
+      } as never;
     if (key === "saveDraft")
       return (++writes === 1 ? consulting : await undo()) as never;
     throw new Error(`Llamada inesperada: ${key}`);

@@ -16,9 +16,9 @@ El propietario aprobó los siguientes puntos para su aplicación por etapas.
 4. Aplicar el nuevo criterio a envíos futuros y correcciones, sin revalidar retrospectivamente ni borrar envíos o decisiones anteriores por el solo cambio de versión.
 5. Las invitaciones nuevas partirán del valor de cada pregunta. Hasta que se implemente esa etapa, se siguen creando con asignaciones opcionales.
 
-**Primera etapa.** Se añaden las dos lecturas de contexto descritas abajo. El formulario y el envío aún usan el valor de la pregunta y cambiarán juntos. Los valores iniciales se abordarán después. No se autorizan cambios de datos, conciliación automática ni migraciones. Cualquier contrato adicional requiere aprobación expresa.
+**Segunda etapa.** El formulario y el envío ya usan la asignación de la persona, tanto con cuenta como por enlace. El [primer PR](https://github.com/ruzer/Acta/pull/210) añadió las dos lecturas de contexto. Los valores iniciales se abordarán después. No se autorizan cambios de datos, conciliación automática ni migraciones. Cualquier contrato adicional requiere aprobación expresa.
 
-## Problema y alcance
+## Problema y alcance en la base v0.12.0
 
 Una persona puede leer «Opcional» en el formulario y aparecer con esa misma pregunta como obligatoria pendiente en Participación. También existe el caso inverso. No hay una sola regla aplicada de modo diferente: actualmente hay dos reglas distintas con el nombre `required`.
 
@@ -33,7 +33,7 @@ No se rediseñan aquí los permisos, el alcance de invitaciones, la aplicabilida
 
 En esta tabla, **P** es la revisión vigente de la pregunta; **A** es la asignación de la persona. Se excluyen los atributos HTML `required` de nombre, contraseña o campos administrativos que no expresan obligatoriedad de una respuesta.
 
-| Superficie o regla | Fuente exacta en la base | Campo y comportamiento actual |
+| Superficie o regla | Fuente exacta en la base | Campo y comportamiento en v0.12.0 |
 | --- | --- | --- |
 | Persistencia de la pregunta | `app/backend/prisma/schema.prisma:336`, `:345` | `QuestionRevision.required`, sin valor inicial en el esquema. |
 | Persistencia de la asignación | `app/backend/prisma/schema.prisma:395`, `:400` | `QuestionAssignment.required`, valor inicial de esquema `true`; los servicios pueden indicarlo explícitamente. |
@@ -69,7 +69,7 @@ Participación excluye asignaciones que no aplican, preguntas no aplicables, mie
 
 Participación marca «Completo» si no hay obligatorias pendientes y hay alguna obligatoria, aunque falten opcionales. Si no hay ninguna obligatoria, su regla actual exige todos los envíos aplicables para marcar «Completo» (`app/backend/src/visibility/participation.ts:52`). Cambiar esa excepción sería otra decisión: esta propuesta la conserva.
 
-## Matriz del comportamiento actual
+## Matriz del comportamiento anterior (v0.12.0)
 
 Supuestos: asignación activa, pregunta publicada y aplicable, persona activa, sin envío vigente. «Cuenta» describe la contribución de esta asignación; no garantiza por sí sola el estado de todo el proyecto o la posibilidad de decidir.
 
@@ -95,7 +95,7 @@ Sin comentario, una ausencia se rechaza también en una pregunta opcional. Una f
 ### Aplicación por etapas de la opción A
 
 - Conservar `question.required` como valor de la pregunta para editar, importar y exportar. No reinterpretar silenciosamente el mismo campo en unas operaciones y en otras.
-- Añadir una lectura de contexto personal que entregue A separada de `responseView`, según la estrategia de compatibilidad siguiente. En la etapa siguiente, el formulario y el servicio de envío usarán A como obligatoriedad efectiva. El servidor leerá A de la asignación autorizada, sin aceptar que el cliente la decida al guardar una respuesta.
+- Añadir una lectura de contexto personal que entregue A separada de `responseView`, según la estrategia de compatibilidad siguiente. El formulario muestra A y el servidor la lee de la asignación autorizada dentro de la transacción de envío. El cliente no la decide.
 - Mantener la forma de todas las operaciones actuales que reutilizan `responseView`, incluidas invitaciones, resultados idempotentes y exportes. La lectura adicional conserva esos esquemas estrictos. El cambio de criterio del envío requiere actualizar juntos el formulario y el servidor. La compatibilidad debe probarse también con resultados guardados antes de la actualización, no solo con peticiones nuevas.
 - Conservar las reglas de tipo, tamaño, opciones, matriz, comentario y condición. Cambiar cuál de P/A controla la obligatoriedad **sí modifica el comportamiento del envío en los dos desajustes**. Hay que probar ambos casos al activar esa etapa.
 - Para nuevas asignaciones, copiar P una vez y mostrar la elección antes de guardar. Cambiar P más adelante no cambia automáticamente compromisos existentes. Una reactivación conserva su elección anterior salvo cambio explícito, con vista previa; no tratarla como una asignación nueva silenciosa.
@@ -114,8 +114,8 @@ Sin comentario, una ausencia se rechaza también en una pregunta opcional. Una f
 1. Conservar `responseView`, las entradas actuales de guardar/enviar, sus nombres de operación y el cálculo de huella. No editar `AuditEvent.result`, no agregar valores históricos deducidos de la asignación vigente y no volver a ejecutar el trabajo de un `requestId` ya resuelto.
 2. Leer `responseContextView = { response: responseView, requirement: { required: boolean, source: "ASSIGNMENT", assignmentId: UUID, updatedAt: fecha UTC } }`. `requirement` describe **el compromiso actual**, no la regla que se aplicó a un envío anterior. La lectura ocurre en una misma transacción para evitar mezclar una respuesta con una asignación leída en otro instante.
 3. Las rutas son `GET /projects/:projectId/questions/:id/response-context` para cuentas y `GET /invitations/access/questions/:id/response-context` para invitados, bajo el prefijo habitual `/api/v1`. En `packages/contracts` se llaman `getResponseContext` e `invitationResponseContext`. Conservan los permisos y el alcance de la lectura de respuesta. La consulta adicional de la asignación activa se ejecuta solo en las rutas nuevas, en la misma transacción de lectura repetible que la respuesta.
-4. En la etapa siguiente, el formulario nuevo carga ese contexto y muestra la obligatoriedad de `requirement`; conserva P dentro de `response.question.required` para representar la definición de la pregunta. Los comandos guardan/envían con los contratos actuales. Al recibir su resultado, el cliente actualiza el estado de respuesta y vuelve a leer el contexto antes de mostrar un compromiso vigente; el reintento no se trata como una lectura actual. Esa lectura adicional y su costo deben medirse en la implementación, sin ocultarlos como si no cambiaran las peticiones.
-5. En esa misma etapa, un envío nuevo valida contra A leído por el servidor dentro de la transacción actual. Un reintento con el mismo `requestId` y contenido devuelve el resultado anterior por la rama idempotente, sin revalidarlo con la obligación actual. Si la asignación cambió desde que se abrió el formulario, la autoridad sigue siendo el servidor; ante un rechazo por obligatoriedad, refrescar el contexto y explicar la exigencia actual, conservando el borrador.
+4. El formulario carga ese contexto y muestra la obligatoriedad de `requirement`; conserva P dentro de `response.question.required` para representar la definición de la pregunta. Los comandos guardan/envían con los contratos actuales. Al recibir su resultado, el cliente actualiza el estado de respuesta y vuelve a leer el contexto antes de mostrar un compromiso vigente; el reintento no se trata como una lectura actual. El costo medido figura al final de este documento.
+5. Un envío nuevo valida contra A leído por el servidor dentro de la transacción actual. Un reintento con el mismo `requestId` y contenido devuelve el resultado anterior por la rama idempotente, sin revalidarlo con la obligación actual. Si la asignación cambió desde que se abrió el formulario, la autoridad sigue siendo el servidor; ante un rechazo por obligatoriedad, refrescar el contexto y explicar la exigencia actual, conservando el borrador.
 6. No llenar campos faltantes de resultados antiguos con `false`, con P ni con A actual: cualquiera inventaría una condición histórica. Los datos actuales solo se muestran con la lectura de contexto claramente separada.
 
 La nueva lectura no convierte el historial en una prueba de qué obligación se aplicó a cada envío antiguo. Tampoco resuelve compatibilidad de comportamiento de una pestaña antigua: aunque los contratos anteriores sigan siendo válidos, esa pestaña puede mostrar P mientras el envío nuevo exige A. Debe anunciarse actualización coordinada y recarga; mantener simultáneamente ambas políticas de envío requeriría otro diseño aprobado.
@@ -173,13 +173,13 @@ COMMIT;
 
 **Ejecución comprobada:** el 26 de noviembre de 2026 se ejecutó esta consulta con `psql` y `ON_ERROR_STOP`, dentro de una transacción de solo lectura, sobre PostgreSQL 18.6 en el laboratorio desechable del lote H. Devolvió 20 filas: las cuatro combinaciones para cada uno de cinco proyectos con datos ficticios; la transacción terminó con `COMMIT`. Esta comprobación acredita que la consulta ejecuta y entrega las combinaciones; todavía no constituye una prueba dedicada con un conteo esperado distinto para cada combinación. No se ejecutó contra WORK ni datos reales.
 
-## Interfaz y ayuda previstas para las etapas siguientes
+## Interfaz y ayuda por etapas
 
-Textos propuestos; todavía no existen:
+El formulario ya usa las indicaciones descritas aquí. Los demás ejemplos orientan la revisión de textos de la etapa siguiente.
 
 - En la pregunta: «Obligatoria al asignar por primera vez. Puedes ajustar este valor para cada persona».
 - En la asignación: «Esta persona debe responder» y, si difiere, «Distinto del valor inicial de la pregunta».
-- En el formulario: «Debes responder esta pregunta. Puedes guardar un borrador incompleto» o «Esta pregunta es opcional para ti. Si la envías sin respuesta, explica el motivo».
+- En el formulario: «Debes responder esta pregunta. Puedes guardar un borrador incompleto» o «Esta pregunta es opcional para ti. Si la envías sin respuesta, explica el motivo en el comentario».
 - En el seguimiento: «Obligatorias pendientes: N»; conservar «Enviadas X de Y» para los envíos, sin llamarlo validación o aprobación.
 - En revisión: «Compromiso de esta persona: obligatorio/opcional»; la ficha de pregunta debe decir «Valor inicial al asignar», no competir con ese compromiso.
 
@@ -202,6 +202,26 @@ Estimación relativa: **media-alta**, al menos dos PR funcionales coordinados de
 
 ## Impacto y límites
 
-Esta etapa incorpora el contrato y las dos lecturas de contexto. No actualiza tablas ni cambia el formulario, el guardado o el envío. Las pantallas personalizadas por otros proyectos, entre ellas `Exchange.tsx`, deberán revisarse cuando se modifiquen sus textos.
+Una pregunta aplicable se comporta así con cuenta o por enlace, cualquiera que sea el valor de la pregunta.
 
-La prueba de las cuatro combinaciones comprueba por separado el valor de la pregunta y el de la asignación. El envío todavía se valida con la pregunta. Queda pendiente probar el cambio coordinado de formulario y envío. Este ensayo no acredita capacidad ni compatibilidad con todas las instalaciones externas.
+| Asignación actual | Envío sin respuesta ni comentario | Solo comentario explicativo | Matriz válida pero parcial |
+| --- | --- | --- | --- |
+| Obligatoria | Se rechaza | Se rechaza | Se rechaza |
+| Opcional | Se rechaza | Se acepta | Se acepta |
+
+El guardado permite borradores incompletos. La regla se vuelve a consultar al enviar. Si cambió y el envío se rechaza, el formulario conserva el borrador, muestra el error y vuelve a consultar la indicación. Una lectura tardía no reemplaza lo escrito. Si no hay conexión, se avisa que no se pudo comprobar la regla. No se repite la escritura.
+
+Antes de activar el cambio, [inventaría las diferencias por proyecto](#diagnóstico-de-solo-lectura-por-proyecto) y avisa al equipo. Actualiza el servidor antes o junto con la interfaz y recarga las pestañas abiertas. Se respetan los envíos anteriores. Una nueva corrección se valida con la asignación vigente. Se mantienen los valores iniciales actuales, incluidas las invitaciones opcionales, hasta la etapa siguiente. No se migran ni concilian datos.
+
+### Costo observado de la segunda etapa
+
+El 16 de diciembre de 2026 se comparó `c2ee9d0` con este cambio en Chromium, con el servidor local, Vite en desarrollo, PostgreSQL y datos ficticios. Se abrió una pregunta de texto corto, se escribió una respuesta y se envió. La primera lectura de contexto sustituye a la de respuesta. La tabla cuenta solo lecturas de respuesta o contexto de esa pregunta. En desarrollo la invitación hizo dos lecturas iniciales en ambas versiones.
+
+| Acceso | Lecturas antes → después | Lectura tras guardar | Lectura tras enviar | Escrituras antes → después |
+| --- | --- | --- | --- | --- |
+| Cuenta | 1 → 3 | 8 ms | 14 ms | 2 → 2 |
+| Invitación | 2 → 4 | 22 ms | 19 ms | 2 → 2 |
+
+Tiempo desde la petición hasta recibir las cabeceras, en una sola ejecución por caso. Las lecturas se hacen en segundo plano y no se suman como demora del envío. Cada guardado efectivo, incluido el automático, supone una lectura adicional. También se relee al adjuntar o retirar un archivo y si el servidor rechaza el valor de la respuesta al enviar. En el servidor, cada envío nuevo que llega a la validación consulta una vez la asignación activa. No se midió capacidad ni rendimiento en otras instalaciones.
+
+Se repitió el ensayo de compatibilidad con operaciones guardadas en `c2ee9d0` y ambas asignaciones cambiadas en la copia de prueba. Los ocho reintentos conservaron resultados y huellas. Los ocho cambios de contenido con el mismo identificador devolvieron 409. La bitácora siguió en 56 eventos y se conservaron las dos revisiones.

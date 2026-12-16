@@ -12,6 +12,9 @@ habitual, administración de proyectos o revisión de respuestas, utiliza una cu
 
 El backend limita el acceso a un proyecto y a las preguntas seleccionadas.
 Cada invitación conserva sus propios borradores, envíos, evidencia y aclaraciones.
+El formulario indica si debes responder según lo asignado a tu invitación.
+Si es opcional para ti y la envías sin respuesta, explica el motivo en el comentario.
+Guardar un borrador no equivale a enviar la respuesta.
 Crear tres invitaciones a la misma pregunta produce tres aportaciones
 independientes. El envío de una no completa ni sobrescribe las otras.
 

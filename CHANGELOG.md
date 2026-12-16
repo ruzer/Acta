@@ -10,7 +10,7 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 - **Buscar cuentas desde Miembros.** Quien administra un proyecto puede buscar personas de su institución por nombre o usuario y darles acceso sin crear otra cuenta. Si ya pertenecen al proyecto, Acta muestra el acceso actual antes de editarlo.
 
-- **Obligatoriedad por persona.** Las nuevas consultas para cuentas e invitaciones muestran por separado si la asignación exige responder y si la pregunta está marcada como obligatoria. El formulario y las reglas de envío siguen igual en esta etapa.
+- **Obligatoriedad por persona.** Las nuevas consultas para cuentas e invitaciones muestran por separado si la asignación exige responder y si la pregunta está marcada como obligatoria.
 
 ### Changed
 
@@ -21,6 +21,8 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 - **Cuentas y miembros después de los primeros 500.** Administración muestra el total y permite buscar o ver más personas sin ampliar permisos. Al guardar un acceso se devuelve el miembro correcto aunque esté fuera de la primera página.
 
 - **Participantes en cuestionarios grandes.** Si el proyecto supera los 500 miembros, puedes buscar o ver más personas al asignar una pregunta, trabajar en lote y simular la vista previa. El detalle recupera también los nombres que faltan en la primera página.
+
+- **La misma regla al responder y enviar.** Con cuenta o por invitación, el formulario y el envío respetan lo que se asignó a cada persona. Si cambia la regla y se rechaza el envío, Acta muestra la indicación actual y conserva el borrador. Antes de actualizar, [revisa las diferencias y coordina la actualización](docs/SELF-HOSTING.md#actualizar).
 
 ## [0.12.1] - 2026-11-27
 

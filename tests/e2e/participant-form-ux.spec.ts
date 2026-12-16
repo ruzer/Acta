@@ -52,6 +52,7 @@ test.beforeAll(async ({ browser }) => {
       ["LONG_TEXT", "consult", { maxLength: 2000 }],
       ["LONG_TEXT", "expiry", { maxLength: 2000 }],
       ["LONG_TEXT", "next", { maxLength: 2000 }],
+      ["SHORT_TEXT", "personal", { maxLength: 200 }],
     ] as const;
     for (const [index, [type, key, config]] of definitions.entries()) {
       let question = await command<QuestionView>(
@@ -83,7 +84,7 @@ test.beforeAll(async ({ browser }) => {
         {
           projectMemberId: member.id,
           active: true,
-          required: true,
+          required: key !== "personal",
           expectedVersion: question.lockVersion,
         },
       );
@@ -345,4 +346,61 @@ test("F1: consultar y deshacer conserva texto con una escritura adicional; aviso
     page.getByRole("button", { name: "Deshacer", exact: true }),
   ).toHaveCount(0, { timeout: 10000 });
   await expect(page.locator(".participant-feedback")).toHaveCount(0);
+});
+
+test("Si cambia la asignación, el rechazo actualiza la indicación sin perder el borrador", async ({
+  browser,
+  page,
+}) => {
+  let question = questions.personal;
+  const path = `/projects/${project.id}/questions/${question.id}`;
+  await login(page, "stakeholder");
+  await page.goto(`/projects/${project.id}/respond/${question.id}`);
+  const optional = page.getByText(/Esta pregunta es opcional para ti/);
+  await expect(optional).toBeVisible();
+  const reads: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith(path + "/response-context"))
+      reads.push(request.method());
+  });
+  const comment = page.getByLabel("Comentario adicional (opcional)");
+  const text = "Debo consultar el expediente ficticio.";
+  await comment.fill(text);
+  const submit = page.getByRole("button", {
+    name: "Enviar respuesta",
+    exact: true,
+  });
+  await asUser(browser, "admin", async (admin) => {
+    async function assign(required: boolean) {
+      question = await command<QuestionView>(admin, path + "/assign", {
+        projectMemberId: question.assignments[0].projectMemberId,
+        active: true,
+        required,
+        expectedVersion: question.lockVersion,
+      });
+    }
+    await assign(true);
+    const rejected = page.waitForResponse((r) =>
+      r.url().endsWith(path + "/response/submit"),
+    );
+    await submit.click();
+    expect((await rejected).status()).toBe(422);
+    await expect(page.getByText(/Debes responder esta pregunta/)).toBeVisible();
+    await expect(comment).toHaveValue(text);
+    // Una lectura tras guardar y otra tras rechazar el envío.
+    expect(reads).toEqual(["GET", "GET"]);
+    const draft = await command<{ draft: { comment: string } }>(
+      page,
+      path + "/response",
+    );
+    expect(draft.draft.comment).toBe(text);
+    await assign(false);
+    await submit.click();
+    await expect(
+      page.getByText("Respuesta enviada. El equipo de revisión la recibirá.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    expect(reads).toEqual(["GET", "GET", "GET"]);
+  });
 });

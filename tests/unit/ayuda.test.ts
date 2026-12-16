@@ -457,3 +457,28 @@ it("la ayuda distingue el total de miembros de los participantes que se pueden e
     expect(text, path).toContain("Solo puedes elegir participantes activos");
   }
 });
+
+it("la ayuda distingue la obligación de cada persona, el envío y la aprobación", () => {
+  for (const path of [
+    "app/frontend/src/pages/Help.tsx",
+    "docs/pilot/GUIA-PARTICIPANTE.md",
+    "docs/EXTERNAL-INVITATIONS.md",
+    `${folder}/PREGUNTAS-FRECUENTES.md`,
+  ]) {
+    expect(compact(read(path)), path).toContain(
+      "Si es opcional para ti y la envías sin respuesta, explica el motivo en el comentario.",
+    );
+  }
+  for (const path of [
+    "app/frontend/src/pages/Help.tsx",
+    "docs/pilot/GUIA-REVISION.md",
+  ]) {
+    const text = compact(read(path));
+    expect(text, path).toContain(
+      "obligatoria para una persona y opcional para otra",
+    );
+    expect(text, path).toContain(
+      "Un envío no significa que se haya aprobado su contenido",
+    );
+  }
+});

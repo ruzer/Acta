@@ -27,7 +27,9 @@ Más información: [Acceso al proyecto](GLOSARIO.md#acceso-al-proyecto).
 ### ¿Pueden varias personas responder la misma pregunta?
 Aplica a: Participante, Administración y Analista.
 
-Cada persona asignada tiene su propio borrador y sus propios envíos. Responder una pregunta no reemplaza la aportación de otra persona. El equipo revisor consulta las aportaciones disponibles antes de decidir.
+Cada persona asignada tiene su propio borrador y sus propios envíos. La misma pregunta puede ser obligatoria para una persona y opcional para otra. Si es opcional para ti y la envías sin respuesta, explica el motivo en el comentario. Un borrador no cuenta como envío. Si cambia la asignación mientras respondes y Acta rechaza el envío, revisa la indicación junto a la respuesta. Tu borrador se conserva.
+
+Responder una pregunta no reemplaza la aportación de otra persona. El equipo revisor consulta las aportaciones disponibles antes de decidir.
 
 Más información: [Participante](GLOSARIO.md#participante).
 

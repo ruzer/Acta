@@ -135,6 +135,9 @@ for (const width of [1440, 390])
       await expect(
         page.getByLabel("Tu respuesta", { exact: true }),
       ).toBeVisible();
+      await expect(
+        page.getByText(/Esta pregunta es opcional para ti/),
+      ).toBeVisible();
       await accessible(page);
       await page
         .getByLabel("Tu respuesta", { exact: true })

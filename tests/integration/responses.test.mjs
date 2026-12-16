@@ -1298,49 +1298,118 @@ test("Contexto: los reintentos con cuenta e invitación conservan resultados y h
     );
 });
 
-test("Contexto: la pregunta y la asignación conservan sus cuatro combinaciones sin cambiar las reglas de envío", async () => {
-  for (const required of [false, true])
-    for (const assigned of [false, true]) {
-      const q = await publishContextQuestion(
-        `CTX-${required}-${assigned}`,
-        required,
-        assigned,
-      );
-      const read = () => ok(path(q) + "/response-context");
-      const context = await read();
-      assert.deepEqual(context.response, await view(q));
-      assert.equal(context.response.question.required, required);
-      assert.equal(context.requirement.required, assigned);
-      assert.equal(context.requirement.assignmentId, q.assignments[0].id);
-      for (const comment of ["", "Sin datos disponibles"]) {
-        const draft = await save(q, { comment });
-        assert.deepEqual((await read()).response, draft);
-        const sent = await req(path(q) + "/response/submit", {
-          method: "POST",
-          body: { requestId: randomUUID(), expectedVersion: draft.lockVersion },
-        });
-        assert.equal(sent.status, !required && comment ? 201 : 422);
+for (const guest of [false, true]) {
+  test(`Envío con ${guest ? "invitación" : "cuenta"}: manda la asignación en las cuatro combinaciones, con y sin comentario`, async () => {
+    for (const required of [false, true])
+      for (const assigned of [false, true]) {
+        const q = await publishContextQuestion(
+          `CTX-${guest}-${required}-${assigned}`,
+          required,
+          assigned,
+        );
+        const session = guest ? await inviteTo(q) : stakeholder;
+        const prefix = guest
+          ? `/invitations/access/questions/${q.id}`
+          : path(q);
+        const url = guest ? prefix : prefix + "/response";
+        const read = () => ok(prefix + "/response-context", { session });
+        const { requirement } = await read();
+        // En esta etapa los enlaces nacen opcionales. Solo el fixture simula otra asignación.
+        if (guest) {
+          assert.equal(requirement.required, false);
+          if (assigned)
+            await db.questionAssignment.update({
+              where: { id: requirement.assignmentId },
+              data: { required: true },
+            });
+        } else assert.equal(requirement.assignmentId, q.assignments[0].id);
+        const context = await read();
+        assert.deepEqual(context.response, await ok(url, { session }));
+        assert.equal(context.response.question.required, required);
+        assert.equal(context.requirement.required, assigned);
+        for (const comment of ["", "Sin datos disponibles"]) {
+          const draft = await ok(url + "/draft", {
+            session,
+            method: "PUT",
+            body: {
+              ...blank,
+              comment,
+              requestId: randomUUID(),
+              expectedVersion: (await read()).response.lockVersion,
+            },
+          });
+          assert.deepEqual((await read()).response, draft);
+          const send = {
+            session,
+            method: "POST",
+            body: {
+              requestId: randomUUID(),
+              expectedVersion: draft.lockVersion,
+            },
+          };
+          const sent = await req(url + "/submit", send);
+          assert.equal(sent.status, !assigned && comment ? 201 : 422);
+          if (sent.status === 422) {
+            assert.deepEqual((await read()).response, draft);
+            continue;
+          }
+          // El envío sin respuesta fue válido. Cambiar la regla solo afecta a la próxima corrección.
+          await db.questionAssignment.update({
+            where: { id: requirement.assignmentId },
+            data: { required: true },
+          });
+          assert.equal((await read()).requirement.required, true);
+          assert.deepEqual(await ok(url + "/submit", send), sent.data);
+          const correction = await ok(url + "/draft", {
+            session,
+            method: "PUT",
+            body: {
+              ...blank,
+              comment: "Otra explicación",
+              requestId: randomUUID(),
+              expectedVersion: sent.data.lockVersion,
+            },
+          });
+          assert.equal(
+            (
+              await req(url + "/submit", {
+                session,
+                method: "POST",
+                body: {
+                  requestId: randomUUID(),
+                  expectedVersion: correction.lockVersion,
+                },
+              })
+            ).status,
+            422,
+          );
+          assert.deepEqual(
+            (await read()).response.revisions,
+            sent.data.revisions,
+          );
+        }
       }
-    }
-  const matrix = await publishContextQuestion(
-    "CTX-MATRIZ",
-    true,
-    false,
-    "MATRIX",
-  );
-  const draft = await save(matrix, { answer: { RECIBIR: "SOLICITANTE" } });
-  const context = await ok(path(matrix) + "/response-context");
-  assert.equal(context.requirement.required, false);
-  assert.deepEqual(context.response, draft);
-  assert.equal(
-    (
-      await req(path(matrix) + "/response/submit", {
-        method: "POST",
-        body: { requestId: randomUUID(), expectedVersion: draft.lockVersion },
-      })
-    ).status,
-    422,
-  );
+  });
+}
+
+test("Matriz parcial: solo la asignación obligatoria exige completar todas las filas", async () => {
+  for (const assigned of [false, true]) {
+    const matrix = await publishContextQuestion(
+      `CTX-MATRIZ-${assigned}`,
+      !assigned,
+      assigned,
+      "MATRIX",
+    );
+    const draft = await save(matrix, { answer: { RECIBIR: "SOLICITANTE" } });
+    const context = await ok(path(matrix) + "/response-context");
+    assert.equal(context.requirement.required, assigned);
+    assert.deepEqual(context.response, draft);
+    const result = await req(path(matrix) + "/response/submit", {
+      method: "POST",
+      body: { requestId: randomUUID(), expectedVersion: draft.lockVersion },
+    });
+    assert.equal(result.status, assigned ? 422 : 201);
+  }
 });
 
 test("Descarga deniega proyecto ajeno, otra persona, viewer, asignación retirada y sesión revocada", async () => {

@@ -14,6 +14,7 @@ type Value = ResponseContent["answer"];
 export { answerDisplay as answerText } from "../answer-display";
 export function AnswerControl({
   question: q,
+  requirementHint,
   value,
   onChange,
   error,
@@ -23,6 +24,7 @@ export function AnswerControl({
   compact = false,
 }: {
   question: ResponseQuestionView;
+  requirementHint?: string;
   value: Value;
   onChange: (a: Value) => void;
   error?: string;
@@ -45,11 +47,18 @@ export function AnswerControl({
     </p>
   );
   const hint =
-    compact && q.required
+    requirementHint ??
+    (compact && q.required
       ? "Obligatoria para enviar."
       : q.required
         ? "Necesaria para enviar. Puedes guardar un borrador incompleto."
-        : "Opcional. Si la envías sin valor, explica el motivo en el comentario.";
+        : "Opcional. Si la envías sin valor, explica el motivo en el comentario.");
+  // El error sustituye a la ayuda del campo. Conserva aparte la indicación actual.
+  const requirementOnError = error && requirementHint && (
+    <p className="hint" aria-live="polite">
+      {requirementHint}
+    </p>
+  );
   if (q.type === "SHORT_TEXT" || q.type === "LONG_TEXT") {
     const text = typeof value === "string" ? value : "";
     const maximum = Number(
@@ -70,6 +79,7 @@ export function AnswerControl({
           aria-busy={busy}
           unavailable={unavailable}
         />
+        {requirementOnError}
         {showCount && (
           <p className="hint">
             {text.length}/{maximum} caracteres
@@ -109,6 +119,7 @@ export function AnswerControl({
           aria-busy={busy}
           unavailable={unavailable}
         />
+        {requirementOnError}
         {error && bounds && <p className="hint">{bounds}</p>}
       </>
     );
@@ -145,6 +156,7 @@ export function AnswerControl({
           aria-busy={busy}
           unavailable={unavailable}
         />
+        {requirementOnError}
         {error && bounds && <p className="hint">{bounds}</p>}
       </>
     );
@@ -169,6 +181,7 @@ export function AnswerControl({
         <p id={id} className={error ? "field-error" : "hint"}>
           {error || hint}
         </p>
+        {requirementOnError}
         <div className="matrix-fields">
           {matrix.rows.map((row) => (
             <Select
@@ -231,6 +244,7 @@ export function AnswerControl({
       <p id={id} className={error ? "field-error" : "hint"}>
         {error || hint}
       </p>
+      {requirementOnError}
       {q.type === "MULTIPLE_CHOICE" && (
         <>
           <p id={id + "-rules"} className="hint">

@@ -90,6 +90,19 @@ VersityGW es un servicio S3 para guardar adjuntos privados. Las descargas pasan 
 
 ## Actualizar
 
+**Si pasas a la versión que usa la asignación al responder**, antes de activarla
+[cuenta las diferencias por proyecto](REQUIRED-SEMANTICS-DESIGN.md#diagnóstico-de-solo-lectura-por-proyecto)
+con la consulta de solo lectura y avisa a los equipos. Una pregunta marcada como
+opcional puede exigir respuesta para una persona y una marcada como obligatoria
+puede admitir solo un comentario para otra. Se conservan las asignaciones y los
+envíos anteriores. Cada corrección se valida con la asignación vigente.
+No se necesita migrar ni igualar datos.
+
+Actualiza el servidor antes o junto con la interfaz. Pide a quienes usan Acta que
+recarguen las pestañas abiertas, también si entraron por enlace. Una pestaña
+anterior puede seguir mostrando la regla de la pregunta. La interfaz nueva
+necesita las consultas de contexto del servidor.
+
 1. Lee el changelog y confirma compatibilidad de aplicación, PostgreSQL y provider.
 2. Ejecuta y verifica un backup coordinado de DB, objetos y configuración.
 3. Conserva `.env`, nombre del proyecto Compose y volúmenes. Cambiar de directorio no debe cambiar la identidad del despliegue.
