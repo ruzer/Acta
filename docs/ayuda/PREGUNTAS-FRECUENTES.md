@@ -212,6 +212,8 @@ Más información: [Canales de soporte](../../SUPPORT.md).
 ### ¿Cómo cambio el acceso de alguien sin reemplazar sus permisos por error?
 Aplica a: Administración del proyecto y de la institución.
 
+Si administras solo el proyecto, en **Miembros** usa **Buscar por nombre o usuario**. Escribe al menos 3 caracteres y pulsa **Buscar**. Marca **Usuario exacto** para buscar el usuario completo. Compara el nombre y el usuario antes de pulsar **Elegir**. Si ves **Acceso desactivado**, revisa con quien coordina el proyecto si debes activarlo. Para crear una cuenta nueva, pide apoyo a la administración de la institución.
+
 En **Miembros**, elegir una cuenta existente carga su rol, área y estado actuales. El resumen muestra únicamente lo que cambiará. Con **Sin cambios**, el botón no envía nada. Para una cuenta nueva debes elegir el rol. Acta pide confirmar ascensos a Administración, quitar un área o desactivar el acceso; también avisa si estás quitando tu propia administración. Cancelar conserva los valores para revisarlos. Acta revisa todos los accesos antes de avisarte si eres la única administración activa.
 
 Si hay más de 500 personas, pulsa **Ver más** o escribe parte del nombre o usuario y pulsa **Buscar**. El total corresponde a tu búsqueda. **Quitar búsqueda** vuelve a la lista. Si falla la carga, pulsa **Reintentar**. En Miembros puedes buscar entre los accesos del proyecto. Solo la administración de la institución puede consultar todas las cuentas.

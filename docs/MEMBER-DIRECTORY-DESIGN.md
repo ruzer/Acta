@@ -2,7 +2,7 @@
 
 **Aprobada por el propietario el 2026-12-15**. Diseño H2 para [#175](https://github.com/ruzer/Acta/issues/175) y [#176](https://github.com/ruzer/Acta/issues/176), revisado contra `a16d3ee0b7eda30fb8fd065e468b7503d4f40b6e` (v0.12.0). Se aprobaron las decisiones 1–4 y la tercera ruta para los miembros del editor. La aprobación no autoriza cambiar instalaciones, migraciones, índices ni dependencias.
 
-El primer cambio incorpora las páginas de cuentas y miembros en Administración y corrige el resultado al guardar el acceso. La búsqueda de candidatos (#175) y los miembros del editor (#176) corresponden a entregas posteriores.
+El primer cambio incorpora las páginas de cuentas y miembros en Administración y corrige el resultado al guardar el acceso. El segundo incorpora la búsqueda mínima de cuentas (#175). Los miembros del editor (#176) corresponden a otra entrega.
 
 ## Decisiones aprobadas
 
@@ -81,11 +81,13 @@ Usar el formato de error existente, sin duplicarlo ni introducir detalles de la 
 | HTTP | Cuándo | Tratamiento en pantalla |
 | --- | --- | --- |
 | 400 | Parámetros, UUID o cursor inválidos | Error junto al campo; corregir o reiniciar búsqueda |
-| 401 | Sesión ausente o vencida | Flujo existente para volver a entrar |
-| 403 | Invitado por enlace; miembro sin rol ADMIN y sin administración institucional | «No tienes permiso para incorporar personas a este proyecto.» |
+| 401 | Sesión ausente, vencida o invitado por enlace | Flujo existente para volver a entrar |
+| 403 | Miembro sin rol ADMIN y sin administración institucional | «No tienes permiso para incorporar personas a este proyecto.» |
 | 404 | Proyecto inexistente, de otra institución o no accesible al actor, según la guardia actual | «No se encontró el proyecto o no tienes acceso.» |
 | 429 | Se agotó el límite por actor | «Has realizado muchas búsquedas. Espera un minuto y vuelve a intentar.» |
 | 5xx o fallo de red | Consulta no completada | «No se pudo cargar la lista. Intenta de nuevo.» |
+
+El propietario aprobó el 2026-12-15 mantener el 401 para quien solo entra por enlace. La sesión de invitación solo se usa en `/api/v1/invitations/access`. La búsqueda exige una sesión de cuenta.
 
 La precedencia de 403/404 conserva la guardia actual (`access.service.ts:59`–75 y `:31`–51): no devolver información adicional sobre proyectos ajenos. Respuesta `Cache-Control: no-store`, como ya establece `app/backend/src/main.ts:22`–30. No persistir candidatos en almacenamiento del navegador; la caché de consulta se acota a actor, proyecto, texto y cursor, se limpia al cerrar sesión y no reutiliza resultados entre identidades. Cancelar/ignorar respuestas obsoletas si cambia la búsqueda.
 
@@ -185,6 +187,6 @@ Actualizar [Administración de proyectos](PROJECT-ADMINISTRATION.md), ayuda de a
 - No se prevé migración: usar tablas/índices existentes, cursores de consulta y contadores existentes según la decisión explícita anterior. Medir planes y tiempos con datos ficticios; si se necesita un índice o tabla nuevo, detenerse y pedir aprobación de esa migración.
 - Impacto en forks: las rutas antiguas siguen funcionando; adoptar las rutas nuevas y sus componentes para corregir la lista incompleta. Actualización del servidor antes o junto con el frontend nuevo; un servidor antiguo no sirve las rutas nuevas. No presentar una caída a la lista legacy como resultados completos.
 - **Archivos del núcleo institucional que se prevé tocar: ninguno.** Lógica nueva en archivos nuevos; `Administration.tsx` recibe integración mínima. No se prevé editar `App.tsx`, `main.tsx`, `Access.tsx`, `Exchange.tsx`, `Visibility.tsx`, `OrganizationShell.tsx`, `ProjectShell.tsx`, `spanish.ts`, `spanish.test.tsx` ni `app/backend/src/common/http.ts`. Si surge esa necesidad, revisar el alcance antes de hacerlo.
-- El primer PR mantiene el acceso actual al directorio institucional. Los permisos de la búsqueda mínima y la lectura del editor se comprobarán en sus propias entregas.
+- El directorio institucional conserva sus permisos. La búsqueda mínima permite incorporar cuentas existentes desde Miembros. La lectura del editor se comprobará en su propia entrega.
 
 El cierre completo de #176 requiere también actualizar el editor. Hasta entonces, sus selectores siguen sujetos al límite de 500 miembros.

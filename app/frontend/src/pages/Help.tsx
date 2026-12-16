@@ -150,6 +150,17 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
             una cuenta con perfil Analista.
           </p>
           <p>
+            Si administras solo el proyecto, en <strong>Miembros</strong> usa{" "}
+            <strong>Buscar por nombre o usuario</strong>. Escribe al menos 3
+            caracteres y pulsa <strong>Buscar</strong>. Marca{" "}
+            <strong>Usuario exacto</strong> si conoces el usuario completo.
+            Compara el nombre y el usuario antes de pulsar{" "}
+            <strong>Elegir</strong>. Si ves <strong>Acceso desactivado</strong>,
+            la persona sigue en el proyecto. Revisa si debes activar su acceso.
+            Para crear una cuenta nueva, pide apoyo a la administración de la
+            institución.
+          </p>
+          <p>
             En <strong>Miembros</strong>, elegir una cuenta existente carga su
             rol, área y estado actuales. Revisa el resumen antes de
             <strong> Guardar acceso al proyecto</strong>. Con

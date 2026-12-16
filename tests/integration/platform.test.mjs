@@ -37,6 +37,8 @@ async function request(
   const data = await r.json();
   return {
     status: r.status,
+    retryAfter: r.headers.get("retry-after"),
+    cacheControl: r.headers.get("cache-control"),
     data,
     cookie: r.headers.get("set-cookie"),
     cookieHeaders: r.headers.getSetCookie(),
@@ -1864,4 +1866,225 @@ test("Directorio y miembros: páginas completas, empates, permisos y alta 501", 
       0,
     );
   }
+});
+test("Candidatos mínimos: acceso, aislamiento, paginación y coincidencia literal", async () => {
+  const p = await ok("/projects", {
+    externalId: "CAND",
+    name: "Cuentas de prueba",
+    description: "",
+  });
+  const endpoint = "/projects/" + p.id + "/member-candidates?";
+  const query = (params, session = viewer) =>
+    request(endpoint + params, { session });
+  const read = async (params, session = viewer) => {
+    const result = await query(params, session);
+    assert.equal(result.status, 200);
+    assert.equal(result.cacheControl, "no-store");
+    return result.data;
+  };
+  assert.equal((await request(endpoint + "q=ana")).status, 401);
+  assert.equal((await query("q=ana")).status, 404);
+  for (const session of [analyst, viewer, stakeholder]) {
+    assert.equal(
+      (
+        await request("/projects/" + project.id + "/member-candidates?q=ana", {
+          session,
+        })
+      ).status,
+      403,
+    );
+  }
+  assert.equal(
+    (
+      await request(
+        "/projects/" + foreignProject.id + "/member-candidates?q=ana",
+        { session: admin },
+      )
+    ).status,
+    404,
+  );
+  await ok("/projects/" + p.id + "/members", {
+    userId: viewer.user.id,
+    role: "ADMIN",
+    areaId: null,
+    active: true,
+  });
+  assert.equal((await request("/users", { session: viewer })).status, 403);
+  const rows = await db.user.createManyAndReturn({
+    data: Array.from({ length: 23 }, (_, i) => ({
+      organizationId: org.id,
+      username: "cuenta-" + String(i).padStart(2, "0"),
+      displayName: "Mismo%_Árbol",
+      active: i !== 22,
+    })),
+  });
+  const first = rows.find((u) => u.username === "cuenta-00");
+  await ok("/projects/" + p.id + "/members", {
+    userId: first.id,
+    role: "VIEWER",
+    areaId: null,
+    active: false,
+  });
+  await db.user.createMany({
+    data: ["fijo_abc", "fijoxabc"].map((username) => ({
+      username,
+      organizationId: org.id,
+      displayName: "Ejemplo",
+    })),
+  });
+  const before = await db.auditEvent.count();
+  assert.deepEqual(
+    (await read("q=FIJO_abc&match=username-exact")).items.map(
+      (u) => u.username,
+    ),
+    ["fijo_abc"],
+  );
+  for (const params of [
+    "",
+    "q=%20ab%20",
+    "q=abc%00",
+    "q=abc%0A",
+    "q=" + "a".repeat(201),
+    "q=abc&limit=21",
+    "q=abc&limit=0",
+    "q=abc&match=other",
+    "q=a%20b&match=username-exact",
+    "q=abc&extra=1",
+    "q=abc&cursor=bad",
+  ])
+    assert.equal((await query(params)).status, 400);
+  const page = await read("q=%20MiSmO%25_%20");
+  assert.deepEqual(Object.keys(page).sort(), [
+    "hasMore",
+    "items",
+    "nextCursor",
+  ]);
+  assert.equal(page.hasMore, true);
+  assert.equal(page.items.length, 20);
+  assert.deepEqual(page.items[0], {
+    id: first.id,
+    username: first.username,
+    displayName: first.displayName,
+    alreadyMember: true,
+  });
+  assert.equal(page.items[1].alreadyMember, false);
+  const cursor = page.nextCursor;
+  const last = await read("q=MiSmO%25_&cursor=" + cursor);
+  assert.equal(last.hasMore, false);
+  assert.equal(last.nextCursor, null);
+  assert.deepEqual(
+    [...page.items, ...last.items].map((u) => u.username),
+    rows
+      .filter((u) => u.active)
+      .map((u) => u.username)
+      .sort(),
+  );
+  for (const params of [
+    "q=cuenta",
+    "q=MiSmO%25_&limit=1",
+    "q=MiSmO%25_&cursor=x",
+  ])
+    assert.equal((await query(params + "&cursor=" + cursor)).status, 400);
+  assert.equal(
+    (await query("q=MiSmO%25_&cursor=" + cursor, admin)).status,
+    400,
+  );
+  const narrow = await read("q=cuenta&limit=1");
+  assert.equal(
+    (
+      await query(
+        "q=cuenta&limit=1&match=username-exact&cursor=" + narrow.nextCursor,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await query("q=cuenta&limit=1&cursor=" + narrow.nextCursor, admin)).status,
+    400,
+  );
+  const adminPage = await read("q=cuenta&limit=1", admin);
+  assert.equal(
+    (
+      await request(
+        "/projects/" +
+          second.id +
+          "/member-candidates?q=cuenta&limit=1&cursor=" +
+          adminPage.nextCursor,
+        { session: admin },
+      )
+    ).status,
+    400,
+  );
+  const exact = await read("q=CUENTA-00&match=username-exact", admin);
+  assert.deepEqual(exact.items, [page.items[0]]);
+  for (const params of [
+    "q=cuenta&match=username-exact",
+    "q=cuenta-22",
+    "q=Mis%25",
+    "q=Mism_",
+    "q=Arbol",
+    "q=otheradmin&match=username-exact",
+  ])
+    assert.deepEqual((await read(params)).items, []);
+  assert.equal((await read("q=cuenta&limit=1")).items.length, 1);
+  assert.equal(
+    (
+      await request(
+        "/projects/" + second.id + "/member-candidates?q=cuenta-00",
+        { session: admin },
+      )
+    ).data.items[0].alreadyMember,
+    false,
+  );
+  assert.equal(await db.auditEvent.count(), before);
+  await db.projectMember.updateMany({
+    where: { projectId: p.id, userId: viewer.user.id },
+    data: { role: "VIEWER" },
+  });
+  assert.equal((await query("q=MiSmO%25_&cursor=" + cursor)).status, 403);
+});
+
+test("Candidatos: 60 lecturas por cuenta y minuto entre proyectos, páginas y modos", async (t) => {
+  const session = await login("admin");
+  await db.user.createMany({
+    data: ["usuario-limite1", "usuario-limite2"].map((username) => ({
+      username,
+      organizationId: org.id,
+      displayName: "Prueba",
+    })),
+  });
+  const minute = Math.floor(Date.now() / 60000) + 1;
+  t.mock.timers.enable({ apis: ["Date"], now: minute * 60000 + 10000 });
+  const get = (p, q) =>
+    request("/projects/" + p.id + "/member-candidates?" + q, { session });
+  const first = await get(project, "q=usuario-limite&limit=1");
+  assert.equal(first.status, 200);
+  assert.equal(first.data.hasMore, true);
+  assert.equal(
+    (
+      await get(
+        project,
+        "q=usuario-limite&limit=1&cursor=" + first.data.nextCursor,
+      )
+    ).status,
+    200,
+  );
+  const result = await Promise.all(
+    Array.from({ length: 60 }, (_, i) =>
+      i % 2
+        ? get(second, "q=admin&match=username-exact")
+        : get(project, "q=usuario-limite"),
+    ),
+  );
+  assert.equal(result.filter((r) => r.status === 200).length, 58);
+  const blocked = result.filter((r) => r.status === 429);
+  assert.equal(blocked.length, 2);
+  for (const r of blocked) assert.equal(r.retryAfter, "50");
+  const alternate = await request(
+    "/projects/" + project.id + "/member-candidates?q=admin",
+    { session: viewer },
+  );
+  assert.equal(alternate.status, 403);
+  t.mock.timers.tick(60000);
+  assert.equal((await get(project, "q=admin")).status, 200);
 });
