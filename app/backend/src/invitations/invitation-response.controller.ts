@@ -104,6 +104,16 @@ export class InvitationResponseController {
   ) {
     return this.responses.get(r.actor, (await this.scope(r)).projectId, id);
   }
+  @Get("questions/:id/response-context") async context(
+    @Req() r: ActorRequest,
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.responses.getContext(
+      r.actor,
+      (await this.scope(r)).projectId,
+      id,
+    );
+  }
   @Put("questions/:id/draft") async draft(
     @Req() r: ActorRequest,
     @Param("id", ParseUUIDPipe) id: string,

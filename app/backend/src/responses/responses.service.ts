@@ -18,6 +18,7 @@ import {
   responseCommand,
   saveDraftInput,
   stageEvidenceInput,
+  responseContextView,
   responseView,
   evidenceView,
 } from "@requirements/contracts";
@@ -80,6 +81,34 @@ export class ResponsesService {
   async get(actor: User, p: string, q: string) {
     return this.db.$transaction(
       async (tx) => (await loadGraph(tx, this.access, actor, p)).graph.view(q),
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
+  async getContext(actor: User, p: string, q: string) {
+    return this.db.$transaction(
+      async (tx) => {
+        const { graph, member } = await loadGraph(tx, this.access, actor, p);
+        const response = graph.view(q);
+        // El compromiso vigente pertenece a esta lectura, nunca al resultado de un comando.
+        const assignment = await tx.questionAssignment.findFirstOrThrow({
+          where: {
+            projectId: p,
+            questionId: q,
+            projectMemberId: member.id,
+            active: true,
+          },
+          select: { id: true, required: true, updatedAt: true },
+        });
+        return serialize(responseContextView, {
+          response,
+          requirement: {
+            required: assignment.required,
+            source: "ASSIGNMENT",
+            assignmentId: assignment.id,
+            updatedAt: assignment.updatedAt.toISOString(),
+          },
+        });
+      },
       { isolationLevel: "RepeatableRead" },
     );
   }

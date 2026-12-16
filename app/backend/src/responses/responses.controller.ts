@@ -39,6 +39,13 @@ export class ResponsesController {
   ) {
     return this.service.get(r.actor, p, q);
   }
+  @Get("questions/:id/response-context") context(
+    @Req() r: ActorRequest,
+    @Param("projectId", ParseUUIDPipe) p: string,
+    @Param("id", ParseUUIDPipe) q: string,
+  ) {
+    return this.service.getContext(r.actor, p, q);
+  }
   @Get("questions/:id/response/draft") draft(
     @Req() r: ActorRequest,
     @Param("projectId", ParseUUIDPipe) p: string,
