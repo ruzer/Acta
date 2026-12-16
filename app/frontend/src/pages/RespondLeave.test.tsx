@@ -89,7 +89,11 @@ const saved: ResponseView = {
 };
 function open(save: () => Promise<ResponseView>) {
   vi.mocked(api).mockImplementation(async (key) => {
-    if (key === "getResponse") return response as never;
+    if (key === "getResponseContext")
+      return {
+        response,
+        requirement: { required: response.question.required },
+      } as never;
     if (key === "saveDraft") return (await save()) as never;
     throw new Error(`Llamada inesperada: ${key}`);
   });

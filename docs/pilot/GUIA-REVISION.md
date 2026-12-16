@@ -1,9 +1,8 @@
 # Guía de Revisión
 
-Necesitas acceso como Analista. Trabaja con las
-respuestas del piloto. Una decisión de prueba no aprueba un procedimiento oficial.
+Necesitas acceso como Analista. Un envío no significa que se haya aprobado su contenido. Una decisión de prueba no aprueba un procedimiento oficial.
 
-1. En **Mis proyectos**, pulsa **Revisar respuestas** en el proyecto del piloto y abre la pregunta. Lee el enunciado y las aportaciones de cada persona; no supongas que todas dicen lo mismo.
+1. En **Mis proyectos**, pulsa **Revisar respuestas** en el proyecto del piloto y abre la pregunta. Lee el enunciado y las aportaciones de cada persona. La misma pregunta puede ser obligatoria para una persona y opcional para otra.
 2. Consulta los archivos adjuntos que tengas permiso de ver. Si falta información, abre **Otras acciones** → **Solicitar aclaración**. Selecciona **Respuesta sobre la que necesitas aclaración**, escribe **Pregunta de aclaración** y pulsa **Enviar solicitud**.
 3. Espera que la persona responda. Vuelve a la pregunta y lee su aclaración. Si quedó resuelta, pulsa **Cerrar aclaración**, escribe **Motivo** y confirma. Cerrar una aclaración no registra una decisión.
 4. Cuando tengas sustento suficiente, pulsa **Registrar decisión**. Completa **Decisión acordada**, **Alcance** y **Comentario interno**; anota **Excepciones (opcional)** cuando existan. Marca las respuestas y demás fuentes que realmente revisaste. No selecciones todo sin leerlo.

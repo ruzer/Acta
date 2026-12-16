@@ -103,7 +103,7 @@ test("Mi trabajo y Responder muestran carga; las acciones móviles permanecen vi
     await holdLoading(
       page,
       `/projects/${fixture.project.id}/respond/${fixture.questions[0].id}`,
-      `/projects/${fixture.project.id}/questions/${fixture.questions[0].id}/response`,
+      `/projects/${fixture.project.id}/questions/${fixture.questions[0].id}/response-context`,
       fixture.questions[0].question,
     );
     const bar = page.locator(".response-footer");

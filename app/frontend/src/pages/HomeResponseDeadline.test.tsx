@@ -110,7 +110,11 @@ beforeEach(() => {
   vi.mocked(api).mockImplementation(async (key, params) => {
     if (key === "personalProject")
       return work((params as { projectId: string }).projectId) as never;
-    if (key === "getResponse") return response as never;
+    if (key === "getResponseContext")
+      return {
+        response,
+        requirement: { required: response.question.required },
+      } as never;
     throw new Error(`Llamada inesperada: ${key}`);
   });
   vi.mocked(exchangeRequest).mockResolvedValue({

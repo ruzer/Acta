@@ -90,7 +90,11 @@ for (const action of ["Guardar y salir", "Enviar respuesta"] as const) {
         },
       };
       vi.mocked(api).mockImplementation(async (key) => {
-        if (key === "getResponse") return response as never;
+        if (key === "getResponseContext")
+          return {
+            response,
+            requirement: { required: response.question.required },
+          } as never;
         if (key === "saveDraft") {
           if (++saves === 1) return pending as never;
           if (manualFails) throw new ApiFailure(503, "Servicio no disponible.");

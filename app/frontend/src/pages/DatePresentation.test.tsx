@@ -129,7 +129,10 @@ for (const organizationZone of ["UTC", "America/Mexico_City"]) {
         evidence: [],
       },
     };
-    vi.spyOn(apiModule, "api").mockResolvedValue(data as never);
+    vi.spyOn(apiModule, "api").mockResolvedValue({
+      response: data,
+      requirement: { required: question.required },
+    } as never);
     branded(
       "/projects/p/respond/q",
       <Respond userId="persona-ficticia" />,

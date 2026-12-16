@@ -39,6 +39,18 @@ const conflict = () =>
   new ConflictException(
     "El borrador fue actualizado desde otra sesión o pestaña.",
   );
+function activeAssignment(
+  tx: Prisma.TransactionClient,
+  projectId: string,
+  questionId: string,
+  projectMemberId: string,
+) {
+  return tx.questionAssignment.findFirstOrThrow({
+    where: { projectId, questionId, projectMemberId, active: true },
+    select: { id: true, required: true, updatedAt: true },
+  });
+}
+
 @Injectable()
 export class ResponsesService {
   constructor(
@@ -90,15 +102,7 @@ export class ResponsesService {
         const { graph, member } = await loadGraph(tx, this.access, actor, p);
         const response = graph.view(q);
         // El compromiso vigente pertenece a esta lectura, nunca al resultado de un comando.
-        const assignment = await tx.questionAssignment.findFirstOrThrow({
-          where: {
-            projectId: p,
-            questionId: q,
-            projectMemberId: member.id,
-            active: true,
-          },
-          select: { id: true, required: true, updatedAt: true },
-        });
+        const assignment = await activeAssignment(tx, p, q, member.id);
         return serialize(responseContextView, {
           response,
           requirement: {
@@ -308,7 +312,9 @@ export class ResponsesService {
           throw new ConflictException(
             "Cambió la pregunta o su contexto. Revisa y guarda de nuevo antes de enviar.",
           );
-        validateAnswer(view.question, view.draft!, true);
+        // Solo un envío nuevo pasa por aquí. La definición de la pregunta se conserva.
+        const { required } = await activeAssignment(tx, p, q, member.id);
+        validateAnswer({ ...view.question, required }, view.draft!, true);
         if (draft.DraftEvidence_draft.length > evidenceLimits().attachments)
           throw new UnprocessableEntityException("Hay demasiados adjuntos.");
         for (const link of draft.DraftEvidence_draft) {

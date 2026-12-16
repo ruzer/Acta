@@ -1184,6 +1184,17 @@ test("one invitation keeps several answers and MATRIX validation independent of 
     expectedVersion: 1,
     requestId: randomUUID(),
   });
+  const { requirement } = await responses.getContext(
+    s.actor,
+    project.id,
+    matrix.id,
+  );
+  assert.equal(requirement.required, false);
+  // Simular un compromiso obligatorio sin cambiar cómo se crea una invitación.
+  await db.questionAssignment.update({
+    where: { id: requirement.assignmentId },
+    data: { required: true },
+  });
   const partial = { RECIBIR: "SOLICITANTE" };
   await responses.save(context(s.actor), project.id, matrix.id, {
     ...blank,
@@ -1232,10 +1243,15 @@ test("one invitation keeps several answers and MATRIX validation independent of 
   assert.equal(finished.status, "SUBMITTED");
   assert.equal(finished.submitted, 2);
   assert.equal(finished.total, 2);
-  assert.deepEqual(
-    await responses.get(participant, project.id, question.id),
-    accountBefore,
-  );
+  // El estado de revisión es de la pregunta. Al ejecutar este caso aislado,
+  // la primera aportación la deja parcial. La respuesta de la cuenta no cambia.
+  assert.deepEqual(await responses.get(participant, project.id, question.id), {
+    ...accountBefore,
+    reviewStatus:
+      accountBefore.reviewStatus === "NOT_REVIEWED"
+        ? "PARTIAL"
+        : accountBefore.reviewStatus,
+  });
 });
 
 test("invited writes roll back on audit/storage failure, reconcile orphans and survive application restart", async (t) => {

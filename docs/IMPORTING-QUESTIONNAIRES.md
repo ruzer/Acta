@@ -28,7 +28,7 @@ La plantilla descargable y el CSV de resultados incluyen la marca de codificaci�
 | Pregunta | El enunciado completo que responderá la persona. |
 | Texto de ayuda | Una explicación adicional; puede quedar vacía. |
 | Tipo | Sí/No, Texto corto, Texto largo, Fecha o Número. |
-| Obligatoria | Sí o No: si se debe responder. |
+| Obligatoria | Sí o No. Marca la pregunta, sin asignarla a nadie. Al responder cuenta lo que se asignó a cada persona. |
 | Área responsable | El nombre del área que revisará la pregunta; no asigna personas. |
 | Título | Encabezado breve opcional; si falta, Acta lo obtiene de la pregunta. |
 
@@ -117,7 +117,7 @@ En el archivo un tema se llama `section`. `description` es opcional. Usa un iden
 
 Modifica el enunciado en `question` y el título breve en `title`. `helpText` es una ayuda opcional. El archivo también exige `priority` (P0, P1, P2 o P3), área responsable, orden, opciones y referencias; el ejemplo mínimo ya incluye todos esos campos.
 
-`required: true` indica obligatoria; `false` indica opcional. No escribas esos valores entre comillas. `order` no debe repetirse entre preguntas de un mismo tema. Conserva `options: []` y `references: []` cuando no correspondan.
+`required: true` marca la pregunta como obligatoria y `false` como opcional. El archivo no determina quién debe responder. No escribas esos valores entre comillas. `order` no debe repetirse entre preguntas de un mismo tema. Conserva `options: []` y `references: []` cuando no correspondan.
 
 ### Identificadores externos
 

@@ -25,6 +25,7 @@ import {
   Textarea,
 } from "../ui";
 import { FactGrid, NextSteps, StatusChip } from "../ui/semantic";
+import { useResponseRequirement } from "./use-response-requirement";
 import { AnswerControl, answerText } from "./AnswerControl";
 import { ParticipantIcon } from "./ParticipantIcon";
 import "../invitation.css";
@@ -435,6 +436,9 @@ function InvitedQuestion({
   onBack: () => void;
   onChange: () => void;
 }) {
+  const { hint, setRequired, refresh, onSubmitError } = useResponseRequirement(
+    () => client.request("invitationResponseContext", id),
+  );
   const [view, setView] = useState<ResponseView>();
   const [values, setValues] = useState<ResponseContent>(empty);
   const [threads, setThreads] = useState<MyClarifications>();
@@ -462,11 +466,12 @@ function InvitedQuestion({
   useEffect(() => {
     let active = true;
     void Promise.all([
-      client.request("invitationResponse", id),
+      client.request("invitationResponseContext", id),
       client.request("invitationClarifications", id),
     ])
-      .then(([v, t]) => {
+      .then(([{ response: v, requirement }, t]) => {
         if (active) {
+          setRequired(requirement.required);
           setView(v);
           setValues(content(v));
           setThreads(t);
@@ -479,7 +484,7 @@ function InvitedQuestion({
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, setRequired]);
   useEffect(() => {
     if (error) errorRef.current?.focus();
   }, [error]);
@@ -508,6 +513,7 @@ function InvitedQuestion({
     }
   }
   function accept(v: ResponseView) {
+    void refresh();
     setView(v);
     setValues(content(v));
     setDirty(false);
@@ -626,6 +632,7 @@ function InvitedQuestion({
         <>
           <AnswerControl
             question={view.question}
+            requirementHint={hint}
             value={values.answer}
             error={fields.answer}
             disabled={busy}
@@ -949,10 +956,12 @@ function InvitedQuestion({
                 if (!saved) return;
                 const d = { expectedVersion: saved.lockVersion };
                 accept(
-                  await client.request("invitationSubmit", id, {
-                    ...d,
-                    requestId: requestId("submit", d),
-                  }),
+                  await client
+                    .request("invitationSubmit", id, {
+                      ...d,
+                      requestId: requestId("submit", d),
+                    })
+                    .catch(onSubmitError),
                 );
                 setEditing(false);
                 setConfirm(false);

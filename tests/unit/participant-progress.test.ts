@@ -157,7 +157,11 @@ function setup(
 ) {
   vi.mocked(api).mockImplementation(async (key) => {
     if (key === "personalProject") return data as never;
-    if (key === "getResponse" && response) return response as never;
+    if (key === "getResponseContext" && response)
+      return {
+        response,
+        requirement: { required: response.question.required },
+      } as never;
     throw new Error(`Lectura inesperada: ${key}`);
   });
   const client = new QueryClient({
@@ -370,7 +374,7 @@ it.each([true, false])(
       );
     }
     expect(vi.mocked(api).mock.calls.map(([key]) => key)).toEqual([
-      "getResponse",
+      "getResponseContext",
     ]);
   },
 );
