@@ -11,7 +11,7 @@ type Page<T> = {
 };
 type Filter = { q?: string; cursor?: string };
 
-function useDirectory<T extends { id: string }>(
+export function useDirectory<T extends { id: string }>(
   key: string[],
   load: (query: Filter) => Promise<Page<T>>,
   enabled = true,

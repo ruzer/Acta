@@ -16,7 +16,9 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 ### Fixed
 
-- **Cuentas y miembros después de los primeros 500.** Administración muestra el total y permite buscar o ver más personas sin ampliar permisos. Al guardar un acceso se devuelve el miembro correcto aunque esté fuera de la primera página. Los selectores del editor mantienen el límite por ahora.
+- **Cuentas y miembros después de los primeros 500.** Administración muestra el total y permite buscar o ver más personas sin ampliar permisos. Al guardar un acceso se devuelve el miembro correcto aunque esté fuera de la primera página.
+
+- **Participantes en cuestionarios grandes.** Si el proyecto supera los 500 miembros, puedes buscar o ver más personas al asignar una pregunta, trabajar en lote y simular la vista previa. El detalle recupera también los nombres que faltan en la primera página.
 
 ## [0.12.1] - 2026-11-27
 

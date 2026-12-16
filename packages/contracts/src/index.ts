@@ -1532,6 +1532,12 @@ export const contracts = {
     path: "/projects/:projectId/questionnaire",
     output: questionnaireView,
   },
+  questionnaireMembersPage: {
+    method: "GET",
+    path: "/projects/:projectId/questionnaire/members/page",
+    input: membersPageQuery,
+    output: membersPageView,
+  },
   participant: {
     method: "GET",
     path: "/projects/:projectId/participant",

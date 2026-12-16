@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   assignmentInput,
+  membersPageQuery,
   editQuestionInput,
   editSectionInput,
   reorderSectionsInput,
@@ -29,6 +30,7 @@ import {
 import { Database } from "../database/database.module.js";
 import { AccessService } from "../administration/access.service.js";
 import { assignableArea, lockAreas } from "../administration/area-rules.js";
+import { readMembersPage } from "../administration/directory-pages.js";
 import { AdministrationService } from "../administration/administration.service.js";
 import {
   CommandContext,
@@ -171,6 +173,19 @@ export class QuestionnaireService {
       areas,
       members,
     });
+  }
+  async membersPage(
+    actor: User,
+    projectId: string,
+    query: z.infer<typeof membersPageQuery>,
+  ) {
+    return this.db.$transaction(
+      async (tx) => {
+        await this.access.project(tx, actor, projectId, [...editorRoles]);
+        return readMembersPage(tx, actor, projectId, query);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
   }
   async participant(actor: User, projectId: string) {
     const { project, member } = await this.access.project(

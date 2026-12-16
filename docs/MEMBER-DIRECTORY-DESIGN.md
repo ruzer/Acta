@@ -2,7 +2,7 @@
 
 **Aprobada por el propietario el 2026-12-15**. Diseño H2 para [#175](https://github.com/ruzer/Acta/issues/175) y [#176](https://github.com/ruzer/Acta/issues/176), revisado contra `a16d3ee0b7eda30fb8fd065e468b7503d4f40b6e` (v0.12.0). Se aprobaron las decisiones 1–4 y la tercera ruta para los miembros del editor. La aprobación no autoriza cambiar instalaciones, migraciones, índices ni dependencias.
 
-El primer cambio incorpora las páginas de cuentas y miembros en Administración y corrige el resultado al guardar el acceso. El segundo incorpora la búsqueda mínima de cuentas (#175). Los miembros del editor (#176) corresponden a otra entrega.
+El primer cambio incorpora las páginas de cuentas y miembros en Administración y corrige el resultado al guardar el acceso. El segundo incorpora la búsqueda mínima de cuentas (#175). El tercero completa la consulta de miembros desde el editor (#176).
 
 ## Decisiones aprobadas
 
@@ -187,6 +187,10 @@ Actualizar [Administración de proyectos](PROJECT-ADMINISTRATION.md), ayuda de a
 - No se prevé migración: usar tablas/índices existentes, cursores de consulta y contadores existentes según la decisión explícita anterior. Medir planes y tiempos con datos ficticios; si se necesita un índice o tabla nuevo, detenerse y pedir aprobación de esa migración.
 - Impacto en forks: las rutas antiguas siguen funcionando; adoptar las rutas nuevas y sus componentes para corregir la lista incompleta. Actualización del servidor antes o junto con el frontend nuevo; un servidor antiguo no sirve las rutas nuevas. No presentar una caída a la lista legacy como resultados completos.
 - **Archivos del núcleo institucional que se prevé tocar: ninguno.** Lógica nueva en archivos nuevos; `Administration.tsx` recibe integración mínima. No se prevé editar `App.tsx`, `main.tsx`, `Access.tsx`, `Exchange.tsx`, `Visibility.tsx`, `OrganizationShell.tsx`, `ProjectShell.tsx`, `spanish.ts`, `spanish.test.tsx` ni `app/backend/src/common/http.ts`. Si surge esa necesidad, revisar el alcance antes de hacerlo.
-- El directorio institucional conserva sus permisos. La búsqueda mínima permite incorporar cuentas existentes desde Miembros. La lectura del editor se comprobará en su propia entrega.
+- El directorio institucional conserva sus permisos. La búsqueda mínima permite incorporar cuentas existentes desde Miembros. El editor reutiliza la lectura paginada con los permisos del cuestionario.
 
-El cierre completo de #176 requiere también actualizar el editor. Hasta entonces, sus selectores siguen sujetos al límite de 500 miembros.
+### Aplicación en el editor (#176)
+
+Con menos de 500 miembros, el cuestionario ya contiene la lista completa. Al llegar al límite, **Asignar participantes**, **Agregar participantes** y **Vista previa** consultan la tercera ruta. El total corresponde a los miembros que coinciden antes de filtrar participantes activos. La selección se conserva al cambiar de búsqueda. El límite de 60 consultas por minuto corresponde únicamente a los candidatos de #175.
+
+El detalle está ahora en `QuestionInspectorContent.tsx`. Las asignaciones contienen `projectMemberId`, distinto de `userId`. Si falta un nombre en la lista inicial de 500, `EditorMembers.tsx` recorre las páginas del proyecto y relaciona los nombres por identificador de miembro. Ante una lectura incompleta permite reintentar. El arreglo del cuestionario conserva su formato y límite para los clientes anteriores.

@@ -12,6 +12,8 @@ Búsqueda, tema, estado de publicación y área responsable delimitan resultados
 
 El área no asigna personas. Añadir participantes conserva las asignaciones activas existentes y su obligatoriedad. Publicar no agrega automáticamente dependencias y conserva las revisiones inmutables. [Semántica y límites](BULK-QUESTIONNAIRE-OPERATIONS.md).
 
+Si el proyecto tiene más de 500 miembros, en **Asignar participantes**, **Agregar participantes** o **Vista previa** usa **Buscar miembros por nombre o usuario** y pulsa **Buscar** o Intro. También puedes pulsar **Ver más**. El total incluye a todos los miembros que coinciden. Solo puedes elegir participantes activos. **Quitar búsqueda** conserva tu selección.
+
 ## Componentes
 
 ### Acciones no disponibles en el editor
