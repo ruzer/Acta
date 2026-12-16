@@ -1,3 +1,4 @@
+import { AssignedNames } from "./EditorMembers";
 import {
   typeLabels,
   type QuestionnaireView,
@@ -93,14 +94,12 @@ export function QuestionInspectorContent({
           <div>
             <dt>Participantes asignados</dt>
             <dd>
-              {q.assignments
-                .filter((a) => a.active)
-                .map(
-                  (a) =>
-                    data.members.find((m) => m.id === a.projectMemberId)
-                      ?.displayName ?? "Participante no disponible",
-                )
-                .join(", ") || "Sin participantes asignados"}
+              <AssignedNames
+                members={data.members}
+                ids={q.assignments
+                  .filter((a) => a.active)
+                  .map((a) => a.projectMemberId)}
+              />
             </dd>
           </div>
           <div>

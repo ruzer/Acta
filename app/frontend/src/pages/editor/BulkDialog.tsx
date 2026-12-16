@@ -1,5 +1,7 @@
+import { EditorParticipants } from "./EditorMembers";
 import { useEffect, useRef, useState } from "react";
 import type {
+  MemberView,
   BulkAreaInput,
   BulkParticipantsInput,
   BulkPublishInput,
@@ -51,7 +53,7 @@ export function BulkDialog({
   const [targetArea, setTargetArea] = useState("");
   const [sourceArea, setSourceArea] = useState("");
   const [allAreas, setAllAreas] = useState(false);
-  const [members, setMembers] = useState<Set<string>>(new Set());
+  const [members, setMembers] = useState<Map<string, MemberView>>(new Map());
   const [required, setRequired] = useState<"" | "yes" | "no">("");
   const [preview, setPreview] = useState<BulkPreview | null>(null);
   const [command, setCommand] = useState<Command | null>(null);
@@ -75,9 +77,6 @@ export function BulkDialog({
       q.responsibleAreaId,
       (areaCounts.get(q.responsibleAreaId) ?? 0) + 1,
     );
-  const participants = snapshot.members.filter(
-    (m) => m.active && m.role === "STAKEHOLDER",
-  );
   const configured =
     operation === "PUBLISH" ||
     (operation === "ASSIGN_AREA"
@@ -115,7 +114,7 @@ export function BulkDialog({
       } else if (operation === "ADD_PARTICIPANTS") {
         next = {
           ...common,
-          participants: [...members].map((projectMemberId) => ({
+          participants: [...members.keys()].map((projectMemberId) => ({
             projectMemberId,
             required: required === "yes",
           })),
@@ -249,26 +248,27 @@ export function BulkDialog({
               <>
                 <fieldset disabled={busy} aria-busy={busy}>
                   <legend>Participantes a agregar</legend>
-                  {participants.map((m) => (
-                    <Checkbox
-                      key={m.id}
-                      label={`${m.displayName}${m.areaName ? ` · ${m.areaName}` : ""}`}
-                      checked={members.has(m.id)}
-                      onChange={(e) =>
-                        setMembers((previous) => {
-                          const next = new Set(previous);
-                          if (e.target.checked) next.add(m.id);
-                          else next.delete(m.id);
-                          return next;
-                        })
-                      }
-                    />
-                  ))}
-                  {!participants.length && (
-                    <p>
-                      No hay participantes activos disponibles en este proyecto.
-                    </p>
-                  )}
+                  <EditorParticipants
+                    showEmpty
+                    members={snapshot.members}
+                    selected={[...members.values()]}
+                  >
+                    {(participants) =>
+                      participants.map((m) => (
+                        <Checkbox
+                          key={m.id}
+                          label={`${m.displayName}${m.areaName ? ` · ${m.areaName}` : ""}`}
+                          checked={members.has(m.id)}
+                          onChange={(e) => {
+                            const next = new Map(members);
+                            if (e.target.checked) next.set(m.id, m);
+                            else next.delete(m.id);
+                            setMembers(next);
+                          }}
+                        />
+                      ))
+                    }
+                  </EditorParticipants>
                   <Select
                     label="Las nuevas asignaciones serán"
                     value={required}
@@ -380,11 +380,8 @@ export function BulkDialog({
               <>
                 <p>
                   Agregar:{" "}
-                  {participants
-                    .filter((m) => members.has(m.id))
-                    .map((m) => m.displayName)
-                    .join(", ")}
-                  . Nuevas o reactivadas:{" "}
+                  {[...members.values()].map((m) => m.displayName).join(", ")}.
+                  Nuevas o reactivadas:{" "}
                   {required === "yes" ? "obligatorias" : "opcionales"}.
                 </p>
                 <p>

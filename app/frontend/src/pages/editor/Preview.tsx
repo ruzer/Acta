@@ -1,5 +1,7 @@
+import { EditorParticipants } from "./EditorMembers";
 import { useState } from "react";
 import {
+  type MemberView,
   type QuestionnaireView,
   type ResponseContent,
 } from "@requirements/contracts";
@@ -17,7 +19,7 @@ export function Preview({
   data: QuestionnaireView;
   onClose: () => void;
 }) {
-  const [member, setMember] = useState("");
+  const [member, setMember] = useState<MemberView>();
   const [scope, setScope] = useState("all");
   const [id, setId] = useState("");
   const [values, setValues] = useState<SimulatedAnswers>({});
@@ -28,7 +30,9 @@ export function Preview({
         q.publication !== "ARCHIVED" &&
         (scope === "all" || q.publication === "PUBLISHED") &&
         (!member ||
-          q.assignments.some((a) => a.active && a.projectMemberId === member)),
+          q.assignments.some(
+            (a) => a.active && a.projectMemberId === member.id,
+          )),
     )
     .sort(
       (a, b) =>
@@ -69,23 +73,28 @@ export function Preview({
           <option value="all">Incluir borradores</option>
           <option value="published">Solo publicadas</option>
         </Select>
-        <Select
-          label="Simular asignaciones de"
-          value={member}
-          onChange={(e) => {
-            setMember(e.target.value);
-            reset();
-          }}
+        <EditorParticipants
+          members={data.members}
+          selected={member ? [member] : []}
         >
-          <option value="">Todas las preguntas (sin persona)</option>
-          {data.members
-            .filter((m) => m.active && m.role === "STAKEHOLDER")
-            .map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.displayName}
-              </option>
-            ))}
-        </Select>
+          {(options) => (
+            <Select
+              label="Simular asignaciones de"
+              value={member?.id ?? ""}
+              onChange={(e) => {
+                setMember(options.find((m) => m.id === e.target.value));
+                reset();
+              }}
+            >
+              <option value="">Todas las preguntas (sin persona)</option>
+              {options.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.displayName}
+                </option>
+              ))}
+            </Select>
+          )}
+        </EditorParticipants>
       </div>
       {!q ? (
         <EmptyState title="No hay preguntas en este contexto.">

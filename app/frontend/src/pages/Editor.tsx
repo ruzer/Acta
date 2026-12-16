@@ -1,3 +1,4 @@
+import { AssignParticipant } from "./editor/AssignParticipant";
 import {
   readEditorLocation,
   editorFilterLocation,
@@ -24,7 +25,6 @@ import { api, exchangeRequest } from "../api";
 import {
   Alert,
   Button,
-  Checkbox,
   Dialog,
   ErrorState,
   Input,
@@ -644,52 +644,16 @@ export function Editor() {
                 Las preguntas condicionadas requieren que el participante tenga
                 asignada también la pregunta principal.
               </p>
-              <ActionForm
-                label="Guardar asignación"
+              <AssignParticipant
+                projectId={projectId}
+                question={action.q}
+                members={data.members}
                 onDone={() => {
                   closeAction();
                   setNotice("Asignación guardada.");
                   refresh();
                 }}
-                onSubmit={(d) =>
-                  api(
-                    "assign",
-                    { projectId, id: action.q.id },
-                    {
-                      projectMemberId: d.projectMemberId,
-                      required: d.required === "on",
-                      active: d.active === "on",
-                      expectedVersion: action.q.lockVersion,
-                    },
-                  )
-                }
-              >
-                <Select label="Participante" name="projectMemberId" required>
-                  <option value="">Selecciona un participante</option>
-                  {data.members
-                    .filter((m) => m.active && m.role === "STAKEHOLDER")
-                    .map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.displayName} · {m.areaName}
-                        {action.q.assignments.some(
-                          (a) => a.projectMemberId === m.id && a.active,
-                        )
-                          ? " (asignado)"
-                          : ""}
-                      </option>
-                    ))}
-                </Select>
-                <Checkbox
-                  label="Asignación activa"
-                  name="active"
-                  defaultChecked
-                />
-                <Checkbox
-                  label="Participación requerida"
-                  name="required"
-                  defaultChecked
-                />
-              </ActionForm>
+              />
             </>
           ) : (
             <ActionForm

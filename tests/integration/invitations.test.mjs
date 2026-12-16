@@ -540,6 +540,14 @@ test("HTTP exchange, private-route isolation, csrf/origin, no-store and independ
   // Enviar incluso la cookie de invitación válida no concede una sesión de cuenta.
   assert.equal(
     (
+      await http(`/projects/${project.id}/questionnaire/members/page`, {
+        session: s,
+      })
+    ).status,
+    401,
+  );
+  assert.equal(
+    (
       await http(`/projects/${project.id}/member-candidates?q=persona`, {
         session: s,
       })
@@ -1110,6 +1118,16 @@ test("foreign organization scope is denied and invitation principals stay out of
         userId: s.actor.id,
         limit: 500,
       })
+    ).total,
+    0,
+  );
+  const { QuestionnaireService } =
+    await import("../../app/backend/dist/questionnaire/questionnaire.service.js");
+  assert.equal(
+    (
+      await app
+        .get(QuestionnaireService)
+        .membersPage(admin, project.id, { userId: s.actor.id, limit: 500 })
     ).total,
     0,
   );

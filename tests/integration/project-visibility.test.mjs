@@ -232,6 +232,7 @@ test("a second administrator finds every project of the institution, with who ru
 test("listing a project opens none of its content: questionnaire, decisions, history and evidence stay behind membership", async () => {
   for (const path of [
     "questionnaire",
+    "questionnaire/members/page",
     "decisions",
     "history",
     "dashboard",

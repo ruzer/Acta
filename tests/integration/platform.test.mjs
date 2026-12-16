@@ -2088,3 +2088,111 @@ test("Candidatos: 60 lecturas por cuenta y minuto entre proyectos, páginas y mo
   t.mock.timers.tick(60000);
   assert.equal((await get(project, "q=admin")).status, 200);
 });
+
+test("Editor: el analista puede asignar al participante 501 sin consultar el directorio", async () => {
+  const p = await ok("/projects", {
+    externalId: "EDITOR-PAGES",
+    name: "Selección ficticia",
+    description: "",
+  });
+  const base = "/projects/" + p.id;
+  const url = base + "/questionnaire/members/page";
+  const read = (suffix = "", session = analyst) =>
+    ok(url + suffix, undefined, session, "GET");
+  await ok(base + "/members", {
+    userId: analyst.user.id,
+    role: "ANALYST",
+    areaId: null,
+    active: true,
+  });
+  assert.equal((await read()).total, 2);
+  const people = await db.user.createManyAndReturn({
+    data: Array.from({ length: 498 }, (_, i) => ({
+      username: "editorpage" + i,
+      displayName: "Persona ficticia",
+      organizationId: org.id,
+    })),
+    select: { id: true },
+  });
+  await db.projectMember.createMany({
+    data: people.map((u) => ({
+      projectId: p.id,
+      userId: u.id,
+      role: "STAKEHOLDER",
+      areaId: area.id,
+      createdAt: new Date("2021-01-01T00:00:00Z"),
+    })),
+  });
+  const exact = await read();
+  assert.equal(exact.total, 500);
+  assert.equal(exact.hasMore, false);
+  const last = await ok(base + "/members", {
+    userId: stakeholder.user.id,
+    role: "STAKEHOLDER",
+    areaId: area.id,
+    active: true,
+  });
+  const first = await read();
+  assert.equal(first.total, 501);
+  assert.equal(first.items.length, 500);
+  assert.equal(first.hasMore, true);
+  const next = await read("?cursor=" + first.nextCursor);
+  assert.deepEqual(next.items, [last]);
+  assert.equal(next.hasMore, false);
+  assert.equal(
+    new Set([...first.items, ...next.items].map((m) => m.id)).size,
+    501,
+  );
+  assert.deepEqual((await read("?userId=" + last.userId)).items, [last]);
+  assert.deepEqual((await read("?q=STAKEHOLDER")).items, [last]);
+  assert.equal((await read("?q=editorpage", admin)).total, 498);
+  assert.equal((await read("?userId=" + outsider.user.id)).total, 0);
+  for (const invalid of [
+    "limit=501",
+    "q=a&userId=" + last.userId,
+    "q=a&cursor=" + first.nextCursor,
+  ]) {
+    assert.equal(
+      (await request(url + "?" + invalid, { session: analyst })).status,
+      400,
+    );
+  }
+  for (const path of ["/users", "/users/page", base + "/members/page"]) {
+    assert.equal((await request(path, { session: analyst })).status, 403);
+  }
+  assert.equal((await request(url)).status, 401);
+  assert.equal((await request(url, { session: stakeholder })).status, 403);
+  assert.equal((await request(url, { session: outsider })).status, 404);
+  assert.equal(
+    (
+      await request(
+        "/projects/" + foreignProject.id + "/questionnaire/members/page",
+        { session: analyst },
+      )
+    ).status,
+    404,
+  );
+  const topic = await ok(base + "/sections", {
+    externalId: "PAGE",
+    title: "Tema",
+    order: 1,
+  });
+  const q = await ok(
+    base + "/questions",
+    input("PAGE-1", { sectionId: topic.id }),
+  );
+  const assigned = await ok(
+    base + "/questions/" + q.id + "/assign",
+    {
+      projectMemberId: next.items[0].id,
+      active: true,
+      required: false,
+      expectedVersion: q.lockVersion,
+    },
+    analyst,
+  );
+  assert.equal(assigned.assignments[0].projectMemberId, last.id);
+  const legacy = await ok(base + "/questionnaire", undefined, analyst, "GET");
+  assert.equal(legacy.members.length, 500);
+  assert.ok(!legacy.members.some((m) => m.id === last.id));
+});

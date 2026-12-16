@@ -120,6 +120,8 @@ Aplica a: Administración y Analista.
 
 Solo Administración del proyecto puede dar acceso: permite entrar con un perfil. Administración y Analista pueden asignar preguntas: esto determina qué responderá cada participante. Publicar las preguntas es otro paso; dar acceso o asignar no las publica.
 
+Si el proyecto tiene más de 500 miembros, en **Asignar participantes**, **Agregar participantes** o **Vista previa** usa **Buscar miembros por nombre o usuario** y pulsa **Buscar** o Intro. También puedes pulsar **Ver más**. El total incluye a todos los miembros que coinciden. Solo puedes elegir participantes activos. **Quitar búsqueda** conserva tu selección.
+
 Más información: [Guía de Administración](../pilot/GUIA-ADMINISTRACION.md).
 
 ### ¿Qué puede hacer cada perfil?

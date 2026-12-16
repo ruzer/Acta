@@ -2,6 +2,18 @@ import type { ReactNode } from "react";
 import type { ProjectView } from "@requirements/contracts";
 import { PageHeader } from "../ui/semantic";
 type Guide = "participant" | "administration" | "review";
+const editorMembersHelp = (
+  <p>
+    Si el proyecto tiene más de 500 miembros, en{" "}
+    <strong>Asignar participantes</strong>,{" "}
+    <strong>Agregar participantes</strong> o <strong>Vista previa</strong>, usa{" "}
+    <strong>Buscar miembros por nombre o usuario</strong> y pulsa{" "}
+    <strong>Buscar</strong> o Intro. También puedes pulsar{" "}
+    <strong>Ver más</strong>. El total incluye a todos los miembros que
+    coinciden. Solo puedes elegir participantes activos.{" "}
+    <strong>Quitar búsqueda</strong> conserva tu selección.
+  </p>
+);
 export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
   {
     participant: {
@@ -255,6 +267,7 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
             </li>
           </ol>
           <h3>Abrir y recorrer preguntas</h3>
+          {editorMembersHelp}
           <p>
             En una pantalla amplia, el panel se superpone sin estrechar la
             lista. En móvil ocupa toda la pantalla; Cerrar detalle o Atrás
@@ -393,6 +406,7 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
             </li>
           </ol>
           <h3>Abrir y recorrer preguntas</h3>
+          {editorMembersHelp}
           <p>
             En una pantalla amplia, el panel se superpone sin estrechar la
             lista. En móvil ocupa toda la pantalla; Cerrar detalle o Atrás

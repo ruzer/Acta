@@ -58,16 +58,16 @@ export function DirectoryControls({
                 </Button>
               )}
             </div>
+            <p role="status" ref={status} tabIndex={-1}>
+              {fetching
+                ? "Cargando…"
+                : error
+                  ? ""
+                  : total === 0
+                    ? "No encontramos coincidencias."
+                    : `Mostrando ${shown} de ${total}`}
+            </p>
           </form>
-          <p role="status" ref={status} tabIndex={-1}>
-            {fetching
-              ? "Cargando…"
-              : error
-                ? ""
-                : total === 0
-                  ? "No encontramos coincidencias."
-                  : `Mostrando ${shown} de ${total}`}
-          </p>
           {more && (
             <Button
               ref={button}

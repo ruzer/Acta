@@ -434,3 +434,26 @@ it("la ayuda explica el aviso de traslado singular y plural", () => {
     expect(text, path).toContain("muestra sus nombres");
   }
 });
+
+it("la ayuda distingue el total de miembros de los participantes que se pueden elegir", () => {
+  for (const path of [
+    "app/frontend/src/pages/Help.tsx",
+    "docs/ayuda/PREGUNTAS-FRECUENTES.md",
+    "docs/PROJECT-ADMINISTRATION.md",
+    "docs/QUESTIONNAIRE-EDITOR-INTEGRATION.md",
+  ]) {
+    const text = compact(read(path));
+    for (const label of [
+      "Buscar miembros por nombre o usuario",
+      "Asignar participantes",
+      "Agregar participantes",
+      "Vista previa",
+      "Ver más",
+      "Quitar búsqueda",
+    ]) {
+      expect(code).toContain(label);
+      expect(text, path).toContain(label);
+    }
+    expect(text, path).toContain("Solo puedes elegir participantes activos");
+  }
+});

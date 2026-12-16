@@ -6,11 +6,13 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Req,
 } from "@nestjs/common";
 import { z } from "zod";
 import {
   assignmentInput,
+  membersPageQuery,
   editQuestionInput,
   editSectionInput,
   reorderSectionsInput,
@@ -31,6 +33,14 @@ export class QuestionnaireController {
     @Param("projectId", ParseUUIDPipe) p: string,
   ) {
     return this.service.editor(r.actor, p);
+  }
+  @Get("questionnaire/members/page") membersPage(
+    @Req() r: ActorRequest,
+    @Param("projectId", ParseUUIDPipe) p: string,
+    @Query(new SchemaPipe(membersPageQuery))
+    query: z.infer<typeof membersPageQuery>,
+  ) {
+    return this.service.membersPage(r.actor, p, query);
   }
   @Get("participant") participant(
     @Req() r: ActorRequest,
