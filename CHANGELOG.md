@@ -8,6 +8,8 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 ### Added
 
+- **Diseño de continuidad de invitaciones (propuesta sin aprobar).** Se documentan cambios controlados de preguntas, conservación de participación, renovación y cuenta opcional en [el diseño](docs/INVITATION-CONTINUITY-DESIGN.md). Refs #173; sin cambios de producto.
+
 - **Buscar cuentas desde Miembros.** Quien administra un proyecto puede buscar personas de su institución por nombre o usuario y darles acceso sin crear otra cuenta. Si ya pertenecen al proyecto, Acta muestra el acceso actual antes de editarlo.
 
 - **Obligatoriedad por persona.** Las nuevas consultas para cuentas e invitaciones muestran por separado si la asignación exige responder y si la pregunta está marcada como obligatoria.
