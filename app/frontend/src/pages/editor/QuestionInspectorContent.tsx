@@ -103,8 +103,8 @@ export function QuestionInspectorContent({
             </dd>
           </div>
           <div>
-            <dt>Obligatoria</dt>
-            <dd>{q.required ? "Sí" : "No"}</dd>
+            <dt>Valor inicial al asignar</dt>
+            <dd>{q.required ? "Obligatoria" : "Opcional"}</dd>
           </div>
         </dl>
         <p className="hint">

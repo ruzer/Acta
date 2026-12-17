@@ -42,9 +42,12 @@ Como analista o administrador del proyecto:
    no es una comprobación de afiliación ni una asignación automática de identidad.
 5. Define el vencimiento o utiliza el plazo predeterminado. Decide explícitamente
    si permites adjuntar y descargar evidencia propia.
-6. Revisa las preguntas incluidas y pulsa **Crear enlace privado**.
+6. En **Resumen**, comprueba cuántas preguntas son obligatorias y cuántas son opcionales.
+   Abre **Revisar preguntas incluidas** para ver cuáles son. Pulsa **Crear enlace privado**.
 7. Copia el enlace y compártelo directamente con la persona por un canal adecuado.
    Acta lo muestra al crearlo; no conserva una copia recuperable del token.
+
+Cada invitación nueva toma el valor de cada pregunta. Una misma invitación puede incluir preguntas obligatorias y opcionales. Renovar el enlace conserva la asignación. Las invitaciones anteriores mantienen sus valores.
 
 Si pierdes el enlace o su creación se completó pero no recibiste la respuesta,
 consulta **Invitaciones mediante enlace** antes de crear otra aportación.

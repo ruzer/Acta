@@ -335,6 +335,13 @@ test("capability cannot access other question/project, forged principal or accou
 test("renewal invalidates old token and sessions; revoke preserves submitted history", async () => {
   const link = await create();
   const s = await enter(link);
+  // Reproduce una invitación anterior a la herencia por pregunta.
+  const original = await responses.getContext(s.actor, project.id, question.id);
+  assert.equal(original.response.question.required, true);
+  const legacy = await db.questionAssignment.update({
+    where: { id: original.requirement.assignmentId },
+    data: { required: false },
+  });
   await responses.save(context(s.actor), project.id, question.id, {
     ...blank,
     answer: "Fictional history",
@@ -354,6 +361,14 @@ test("renewal invalidates old token and sessions; revoke preserves submitted his
   await unavailable(() => enter(link));
   await unavailable(() => responses.get(s.actor, project.id, question.id));
   const resumed = await enter(renewed);
+  const current = await responses.getContext(
+    resumed.actor,
+    project.id,
+    question.id,
+  );
+  assert.equal(current.requirement.assignmentId, legacy.id);
+  assert.equal(current.requirement.required, false);
+  assert.equal(current.requirement.updatedAt, legacy.updatedAt.toISOString());
   assert.equal(
     (await responses.get(resumed.actor, project.id, question.id)).revisions[0]
       .answer,
@@ -1189,12 +1204,7 @@ test("one invitation keeps several answers and MATRIX validation independent of 
     project.id,
     matrix.id,
   );
-  assert.equal(requirement.required, false);
-  // Simular un compromiso obligatorio sin cambiar cómo se crea una invitación.
-  await db.questionAssignment.update({
-    where: { id: requirement.assignmentId },
-    data: { required: true },
-  });
+  assert.equal(requirement.required, true);
   const partial = { RECIBIR: "SOLICITANTE" };
   await responses.save(context(s.actor), project.id, matrix.id, {
     ...blank,

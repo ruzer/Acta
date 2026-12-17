@@ -933,7 +933,9 @@ export class QuestionnaireService {
     req: CommandContext,
     p: string,
     id: string,
-    d: z.infer<typeof assignmentInput>,
+    d: Omit<z.infer<typeof assignmentInput>, "required"> & {
+      required: boolean | undefined;
+    },
   ) {
     return this.access.mutate(req.actor, p, [...editorRoles], async (tx) => {
       const q = await this.get(tx, p, id);
@@ -1008,6 +1010,10 @@ export class QuestionnaireService {
           questionId_projectMemberId: { questionId: id, projectMemberId: m.id },
         },
       });
+      const required =
+        d.required ??
+        previous?.required ??
+        q.QuestionRevision_questionRecord[0]!.required;
       const a = await tx.questionAssignment.upsert({
         where: {
           questionId_projectMemberId: { questionId: id, projectMemberId: m.id },
@@ -1016,10 +1022,10 @@ export class QuestionnaireService {
           projectId: p,
           questionId: id,
           projectMemberId: m.id,
-          required: d.required,
+          required,
           active: d.active,
         },
-        update: { required: d.required, active: d.active },
+        update: { required, active: d.active },
       });
       await tx.question.update({
         where: { id },
@@ -1039,7 +1045,7 @@ export class QuestionnaireService {
           questionId: id,
           memberId: m.id,
           active: d.active,
-          required: d.required,
+          required,
         },
         req.requestId,
       );

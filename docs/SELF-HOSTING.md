@@ -96,7 +96,7 @@ con la consulta de solo lectura y avisa a los equipos. Una pregunta marcada como
 opcional puede exigir respuesta para una persona y una marcada como obligatoria
 puede admitir solo un comentario para otra. Se conservan las asignaciones y los
 envíos anteriores. Cada corrección se valida con la asignación vigente.
-No se necesita migrar ni igualar datos.
+No se necesita migrar ni igualar datos. Las invitaciones nuevas pueden incluir preguntas obligatorias. Renovar el enlace de una invitación existente conserva sus asignaciones.
 
 Actualiza el servidor antes o junto con la interfaz. Pide a quienes usan Acta que
 recarguen las pestañas abiertas, también si entraron por enlace. Una pestaña

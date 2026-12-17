@@ -1147,14 +1147,14 @@ async function publishContextQuestion(
   });
 }
 
-async function inviteTo(q) {
+async function inviteTo(q, ...others) {
   const link = await ok(`/projects/${project.id}/invitations`, {
     session: analyst,
     method: "POST",
     body: {
       requestId: randomUUID(),
       label: "Prueba de contexto",
-      questionIds: [q.id],
+      questionIds: [q.id, ...others.map((item) => item.id)],
       areaId: member.areaId,
       identity: { name: "Persona ficticia" },
       allowEvidence: true,
@@ -1270,7 +1270,7 @@ async function verifyReplay({
 }
 
 test("Contexto: los reintentos con cuenta e invitación conservan resultados y huellas sin añadir revisiones ni auditorías", async () => {
-  const q = await publishContextQuestion("CTX-HIST", true, true);
+  const q = await publishContextQuestion("CTX-HIST", false, true);
   const guest = await inviteTo(q);
   const accountHistory = await recordCommands(q, stakeholder);
   const guestHistory = await recordCommands(q, guest);
@@ -1298,6 +1298,74 @@ test("Contexto: los reintentos con cuenta e invitación conservan resultados y h
     );
 });
 
+test("La asignación individual toma el valor inicial solo una vez y conserva las excepciones al reactivar", async () => {
+  const input = {
+    externalId: "INICIAL",
+    title: "Seguimiento ficticio",
+    question: "¿Qué falta?",
+    type: "SHORT_TEXT",
+    sectionId: of("SHORT_TEXT").sectionId,
+    responsibleAreaId: member.areaId,
+    required: false,
+    priority: "P1",
+    order:
+      100 + (await db.question.count({ where: { projectId: project.id } })),
+  };
+  let q = await ok(`/projects/${project.id}/questions`, {
+    session: analyst,
+    method: "POST",
+    body: input,
+  });
+  async function assign(active, required) {
+    q = await ok(path(q) + "/assign", {
+      session: analyst,
+      method: "POST",
+      body: {
+        projectMemberId: member.id,
+        active,
+        required,
+        expectedVersion: q.lockVersion,
+      },
+    });
+    assert.equal(q.assignments.length, 1);
+    assert.equal(q.assignments[0].active, active);
+    return q.assignments[0].required;
+  }
+  assert.equal(await assign(true), false);
+  const original = q.assignments[0];
+  q = await ok(path(q) + "/draft", {
+    session: analyst,
+    method: "PUT",
+    body: { ...input, required: true, expectedVersion: q.lockVersion },
+  });
+  assert.equal(q.required, true);
+  assert.deepEqual(q.assignments, [original]);
+  assert.equal(await assign(false), false);
+  assert.equal(await assign(true), false);
+  assert.equal(await assign(false), false);
+  assert.equal(await assign(true, true), true);
+  assert.equal(await assign(true, false), false);
+  assert.equal(q.assignments[0].id, original.id);
+});
+
+test("Un mismo enlace conserva el valor de cada pregunta, independiente de las cuentas", async () => {
+  const mandatory = await publishContextQuestion("NUEVA-OBL", true, false);
+  const optional = await publishContextQuestion("NUEVA-OPC", false, true);
+  const session = await inviteTo(optional, mandatory);
+  for (const q of [mandatory, optional]) {
+    const guest = await ok(
+      `/invitations/access/questions/${q.id}/response-context`,
+      { session },
+    );
+    assert.equal(guest.requirement.required, q.required);
+    assert.equal(
+      (await ok(path(q) + "/response-context", { session: stakeholder }))
+        .requirement.required,
+      !q.required,
+    );
+  }
+});
+
 for (const guest of [false, true]) {
   test(`Envío con ${guest ? "invitación" : "cuenta"}: manda la asignación en las cuatro combinaciones, con y sin comentario`, async () => {
     for (const required of [false, true])
@@ -1314,13 +1382,13 @@ for (const guest of [false, true]) {
         const url = guest ? prefix : prefix + "/response";
         const read = () => ok(prefix + "/response-context", { session });
         const { requirement } = await read();
-        // En esta etapa los enlaces nacen opcionales. Solo el fixture simula otra asignación.
+        // El enlace nuevo hereda la pregunta. Simulamos también excepciones históricas.
         if (guest) {
-          assert.equal(requirement.required, false);
-          if (assigned)
+          assert.equal(requirement.required, required);
+          if (assigned !== required)
             await db.questionAssignment.update({
               where: { id: requirement.assignmentId },
-              data: { required: true },
+              data: { required: assigned },
             });
         } else assert.equal(requirement.assignmentId, q.assignments[0].id);
         const context = await read();

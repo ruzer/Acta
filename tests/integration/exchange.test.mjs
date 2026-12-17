@@ -968,7 +968,12 @@ test("Markdown renders a complete decided question with account and invitation s
   const p = await emptyProject("MARKDOWN-DEMO");
   const file = template(p.externalId, "MARKDOWN-AREA");
   file.questions = [
-    { ...file.questions[0], externalId: "FORM-DEMO-01", references: [] },
+    {
+      ...file.questions[0],
+      externalId: "FORM-DEMO-01",
+      required: false,
+      references: [],
+    },
   ];
   file.conditions = [];
   file.traceabilityReferences = [];
@@ -1007,7 +1012,19 @@ test("Markdown renders a complete decided question with account and invitation s
     method: "POST",
     body: { expectedVersion: assigned.lockVersion },
   });
-  const v = await ok(base + "/response", { session: stakeholder });
+  const participation = async () =>
+    (await ok(`/projects/${p.id}/participation`)).participants.find(
+      (row) => row.memberId === m.id,
+    );
+  const dashboard = async () =>
+    (await ok(`/projects/${p.id}/dashboard`)).questions[0];
+  const { response: v, requirement } = await ok(base + "/response-context", {
+    session: stakeholder,
+  });
+  assert.equal(v.question.required, false);
+  assert.equal(requirement.required, true);
+  assert.equal((await participation()).pending, 1);
+  assert.equal((await dashboard()).requiredRespondents, 1);
   const draft = await ok(base + "/response/draft", {
     session: stakeholder,
     method: "PUT",
@@ -1078,7 +1095,18 @@ test("Markdown renders a complete decided question with account and invitation s
       expectedVersion: gd.lockVersion,
     },
   });
+  assert.equal((await participation()).pending, 0);
+  assert.equal((await dashboard()).submittedRespondents, 2);
   const review = await ok(base + "/review");
+  assert.equal(review.question.required, false);
+  assert.equal(
+    review.participants.find((x) => x.memberId === m.id).required,
+    true,
+  );
+  assert.equal(
+    review.participants.find((x) => x.memberId !== m.id).required,
+    false,
+  );
   await ok(base + "/review/validate", {
     method: "POST",
     body: {
@@ -1091,6 +1119,23 @@ test("Markdown renders a complete decided question with account and invitation s
   assert.equal(full.formatVersion, "1.0");
   const [a, b] = full.responseRevisions;
   const validation = full.validations[0];
+  assert.equal(full.questionRevisions[0].required, false);
+  assert.equal(
+    full.assignments.find((a) => a.projectMemberId === m.id).required,
+    true,
+  );
+  const csv = await exported("CSV", analyst, "full", p);
+  assert.equal(csv.status, 201);
+  assert.ok(csv.text.includes("submittedRespondents,requiredRespondents"));
+  const [head, row] = csv.text.trim().split("\r\n");
+  const cells = row.split(",");
+  assert.equal(cells[head.split(",").indexOf("submittedRespondents")], '"2"');
+  assert.equal(cells[head.split(",").indexOf("requiredRespondents")], '"1"');
+  assert.ok(csv.text.includes(validation.id));
+  const report = await exported("JSON", analyst, "validated-decisions", p);
+  assert.equal(report.status, 201);
+  assert.equal(report.data.decisions[0].validations[0].id, validation.id);
+  assert.equal(report.data.decisions[0].status, "VALIDATED");
   const md = await exported("MARKDOWN", analyst, "full", p);
   assert.equal(md.status, 201);
   if (process.env.ACTA_MARKDOWN_SAMPLE_PATH)

@@ -343,7 +343,10 @@ export function ReviewDetail({ userId = "" }: { userId?: string }) {
         {d.participants.map((person) => (
           <li key={person.memberId}>
             {person.person.displayName} · {person.area} ·{" "}
-            {person.required ? "Aportación requerida" : "Aportación opcional"} ·{" "}
+            {person.required ? "Aportación requerida" : "Aportación opcional"}
+            {person.required !== d.question.required &&
+              " (difiere del valor inicial)"}{" "}
+            ·{" "}
             {person.applicability !== "ENABLED"
               ? "Fuera del recorrido actual"
               : person.currentRevisionId
@@ -440,7 +443,9 @@ export function ReviewDetail({ userId = "" }: { userId?: string }) {
               cached?.externalId,
               d.question.title,
               typeLabels[d.question.type],
-              d.question.required ? "Obligatoria" : "Opcional",
+              d.question.required
+                ? "Valor inicial: obligatoria"
+                : "Valor inicial: opcional",
             ]
               .filter(Boolean)
               .join(" · ")}

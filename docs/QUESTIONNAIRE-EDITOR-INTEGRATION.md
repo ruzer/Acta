@@ -2,6 +2,14 @@
 
 El cuestionario sigue siendo la estructura de un proyecto: temas, preguntas y seguimientos. Escribir, Organizar y Revisar son vistas del mismo contenido. Las operaciones individuales y la experiencia del participante se conservan.
 
+## Asignar una pregunta a una persona
+
+En **Asignar participantes**, elige a la persona y revisa **Participación requerida**. Al asignar por primera vez, Acta propone el valor de **Pregunta obligatoria**. Puedes cambiarlo para esa persona. Si ya tenía una asignación, incluso si estaba inactiva, aparece su elección anterior.
+
+Antes de **Guardar asignación**, revisa el aviso si hay una diferencia o una reactivación. Por ejemplo, una pregunta inicialmente obligatoria puede quedar opcional para una persona. Si retiras y reactivas esa asignación, seguirá siendo opcional salvo que la cambies. Editar la pregunta no modifica las asignaciones. Cambiar una asignación puede afectar los pendientes y las decisiones vigentes.
+
+Al crear una [invitación](EXTERNAL-INVITATIONS.md), revisa qué preguntas serán obligatorias. En **Agregar participantes** por lote, todavía debes elegir una sola opción para el conjunto.
+
 ## Selección y operaciones por lote
 
 **IMPLEMENTADO:** Editor mantiene el ID de la pregunta activa separado de los IDs seleccionados. Hay selección individual, de grupo por `groupParentId`, tema completo, página de hasta 40 preguntas y todos los resultados filtrados. La selección no necesita nodos DOM fuera de la página.

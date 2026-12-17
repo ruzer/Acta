@@ -668,6 +668,10 @@ export function QuestionForm({
               checked={value.required}
               onChange={(e) => patch({ required: e.target.checked })}
             />
+            <p className="hint">
+              Es el valor inicial al asignar a una persona o crear una
+              invitación. No cambia las asignaciones existentes.
+            </p>
           </div>
         </fieldset>
         <fieldset

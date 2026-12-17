@@ -17,6 +17,8 @@ Revisa rol, área y estado antes de **Guardar acceso al proyecto**. Con **Sin ca
 7. En **Cuestionario** → **Organizar** → **Seleccionar preguntas**, elige el alcance. Pulsa **Agregar participantes**, marca personas y elige si su respuesta será obligatoria. Esta elección determina quién debe responder, aunque la pregunta diga otra cosa. Pulsa **Revisar lote** y confirma la cantidad indicada. Vuelve a seleccionar solo lo autorizado: **Publicar seleccionadas** → **Revisar lote**, revisa y confirma. Asignar no publica.
 8. Consulta **Atención**, **Primeros pasos** y **Participación**. Usa **Copiar recordatorio** para avisar por tu medio habitual. Consulta **Ayuda** en tu cuenta. Cuando haya decisiones, abre **Decisiones** → **Informe para imprimir**; [instrucciones](../PROJECT-REPORT.md). Revisa los [accesos al proyecto](../PROJECT-ADMINISTRATION.md).
 
+Al asignar por primera vez a una persona, Acta usa el valor inicial de la pregunta. Revisa **Participación requerida** antes de guardar. Al reactivar se conserva la elección anterior, salvo que la cambies.
+
 En **Asignar participantes**, **Agregar participantes** y **Vista previa**, con más de 500 miembros usa **Ver más** o **Buscar miembros por nombre o usuario**. Elige solo participantes activos.
 
 ## Si algo no funciona
