@@ -26,6 +26,14 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 - **La misma regla al responder y enviar.** Con cuenta o por invitación, el formulario y el envío respetan lo que se asignó a cada persona. Si cambia la regla y se rechaza el envío, Acta muestra la indicación actual y conserva el borrador. Antes de actualizar, [revisa las diferencias y coordina la actualización](docs/SELF-HOSTING.md#actualizar).
 
+- **Guardados simultáneos.** Cuando varias personas guardan borradores en el mismo proyecto, cada guardado espera su turno antes de pedir una conexión a la base de datos. Así se reducen los fallos en ráfagas. [Medición y límites](docs/RESOURCE-REFERENCE.md#ráfagas-de-50-guardados).
+
+### Documentation
+
+- **Diseño de continuidad de invitaciones (propuesta sin aprobar).** Se documentan cambios controlados de preguntas, conservación de participación, renovación y cuenta opcional en [el diseño](docs/INVITATION-CONTINUITY-DESIGN.md). Refs #173. Sin cambios de producto.
+
+- **Diseño de Equipo y accesos.** [Propuesta sin aprobar](docs/TEAM-ACCESS-DESIGN.md) para distinguir equipo con cuenta e invitaciones por enlace, conservar permisos y mostrar el contexto del proyecto (Refs #172). Sin implementación.
+
 ## [0.12.1] - 2026-11-27
 
 ### Fixed

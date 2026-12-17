@@ -1,3 +1,4 @@
+import { DraftQueue } from "./draft-queue.js";
 import { invitationAccess } from "../common/invitation-access.js";
 import {
   recomputeReview,
@@ -53,6 +54,8 @@ function activeAssignment(
 
 @Injectable()
 export class ResponsesService {
+  private readonly drafts = new DraftQueue();
+
   constructor(
     private readonly db: Database,
     private readonly access: AccessService,
@@ -201,7 +204,16 @@ export class ResponsesService {
       return result;
     });
   }
-  async save(
+  save(
+    r: CommandContext,
+    p: string,
+    q: string,
+    d: z.infer<typeof saveDraftInput>,
+  ) {
+    return this.drafts.run(p, () => this.saveDraft(r, p, q, d));
+  }
+
+  private async saveDraft(
     r: CommandContext,
     p: string,
     q: string,
