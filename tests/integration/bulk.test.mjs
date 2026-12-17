@@ -767,3 +767,223 @@ test("combined grouping/condition publication cycle is blocked, without changing
   assert.equal(denied.status, 409);
   assert.deepEqual(await snapshot(), before);
 });
+
+test("mode batches inherit per question, preserve reactivations and active values, override explicitly, and reject stale plans atomically", async () => {
+  const a = await question("MODE-A", { required: true });
+  const b = await question("MODE-B", { required: false });
+  const command = (rows, mode) => ({
+    ...peopleCommand(rows),
+    participants: [{ projectMemberId: member.id, requirementMode: mode }],
+  });
+  const first = command([a, b], "QUESTION");
+  const plan = await preview("participants", first);
+  assert.equal(plan.counts.requiredAssignments, 1);
+  assert.equal(plan.counts.optionalAssignments, 1);
+  assert.equal(plan.counts.differingAssignments, 0);
+  assert.ok(plan.items.every((i) => i.requirements && !("pairs" in i)));
+  const result = await confirm("participants", first, plan);
+  assert.deepEqual(await confirm("participants", first, plan), result);
+  assert.equal((await current(a.id)).assignments[0].required, true);
+  assert.equal((await current(b.id)).assignments[0].required, false);
+  let latest = await current(a.id);
+  await ok(`/projects/${project.id}/questions/${a.id}/assign`, {
+    projectMemberId: member.id,
+    active: false,
+    required: false,
+    expectedVersion: latest.lockVersion,
+  });
+  const inherit = command(
+    [await current(a.id), await current(b.id)],
+    "QUESTION",
+  );
+  const ip = await preview("participants", inherit);
+  assert.equal(ip.counts.optionalAssignments, 2);
+  assert.equal(ip.counts.differingAssignments, 1);
+  assert.equal(
+    ip.items.find((i) => i.questionId === a.id).requirements.exceptions[0]
+      .required,
+    false,
+  );
+  await confirm("participants", inherit, ip);
+  assert.equal((await current(a.id)).assignments[0].required, false);
+  const active = command(
+    [await current(a.id), await current(b.id)],
+    "REQUIRED",
+  );
+  const ap = await preview("participants", active);
+  assert.equal(ap.counts.optionalAssignments, 2);
+  assert.equal(ap.canConfirm, false);
+  for (const mode of ["REQUIRED", "OPTIONAL"]) {
+    latest = await current(a.id);
+    await ok(`/projects/${project.id}/questions/${a.id}/assign`, {
+      projectMemberId: member.id,
+      active: false,
+      required: false,
+      expectedVersion: latest.lockVersion,
+    });
+    const explicit = command([await current(a.id)], mode);
+    await confirm(
+      "participants",
+      explicit,
+      await preview("participants", explicit),
+    );
+    assert.equal(
+      (await current(a.id)).assignments[0].required,
+      mode === "REQUIRED",
+    );
+  }
+  const c = await question("MODE-STALE-C"),
+    d = await question("MODE-STALE-D");
+  const stale = command([c, d], "QUESTION"),
+    sp = await preview("participants", stale);
+  await ok(`/projects/${project.id}/questions/${c.id}/assign`, {
+    projectMemberId: member.id,
+    active: true,
+    required: false,
+    expectedVersion: c.lockVersion,
+  });
+  const rejected = await request(`${root()}/participants/confirm`, {
+    session: admin,
+    method: "POST",
+    body: { ...stale, previewHash: sp.previewHash },
+  });
+  assert.equal(rejected.status, 409);
+  assert.equal((await current(d.id)).assignments.length, 0);
+  assert.equal(
+    await db.auditEvent.count({ where: { requestId: stale.requestId } }),
+    0,
+  );
+  const mixed = {
+    ...command([d], "QUESTION"),
+    participants: [
+      { projectMemberId: member.id, requirementMode: "QUESTION" },
+      { projectMemberId: randomUUID(), required: true },
+    ],
+  };
+  assert.equal(
+    (
+      await request(`${root()}/participants/preview`, {
+        session: admin,
+        method: "POST",
+        body: mixed,
+      })
+    ).status,
+    400,
+  );
+});
+
+test("mode summary caps exceptions, supports modes per person, and serializes concurrent retries", async () => {
+  const people = [];
+  for (let i = 0; i < 7; i++) {
+    const user = await ok("/users", {
+      username: `mode-${randomUUID()}`,
+      displayName: `Persona ficticia ${i}`,
+      temporaryPassword: password,
+      isOrganizationAdmin: false,
+    });
+    people.push(
+      await ok(`/projects/${project.id}/members`, {
+        userId: user.id,
+        role: "STAKEHOLDER",
+        areaId: area.id,
+        active: true,
+      }),
+    );
+  }
+  const q = await question("MODE-CAP", { required: true });
+  const c = {
+    requestId: randomUUID(),
+    questions: selected([q]),
+    participants: people.map((p) => ({
+      projectMemberId: p.id,
+      requirementMode: "OPTIONAL",
+    })),
+  };
+  const p = await preview("participants", c);
+  assert.equal(p.counts.differingAssignments, 7);
+  assert.equal(p.items[0].requirements.exceptions.length, 5);
+  assert.equal(p.items[0].requirements.moreExceptions, 2);
+  const responses = await Promise.all([
+    confirm("participants", c, p),
+    confirm("participants", c, p),
+  ]);
+  assert.deepEqual(responses[0], responses[1]);
+  assert.equal(
+    await db.auditEvent.count({ where: { requestId: c.requestId } }),
+    1,
+  );
+  assert.equal(
+    await db.questionAssignment.count({ where: { questionId: q.id } }),
+    7,
+  );
+  const fresh = await question("MODE-PER-PERSON", { required: false });
+  const mixedModes = {
+    requestId: randomUUID(),
+    questions: selected([fresh]),
+    participants: people.slice(0, 3).map((person, i) => ({
+      projectMemberId: person.id,
+      requirementMode: ["QUESTION", "REQUIRED", "OPTIONAL"][i],
+    })),
+  };
+  const mp = await preview("participants", mixedModes);
+  assert.equal(mp.counts.requiredAssignments, 1);
+  assert.equal(mp.counts.optionalAssignments, 2);
+  for (const [session, status] of [
+    [stakeholder, 403],
+    [viewer, 403],
+    [outsider, 404],
+    [otherOrg, 404],
+  ]) {
+    assert.equal(
+      (
+        await (session === otherOrg ? otherTenantRequest : request)(
+          `${root()}/participants/preview`,
+          {
+            session,
+            method: "POST",
+            body: mixedModes,
+          },
+        )
+      ).status,
+      status,
+    );
+  }
+  await confirm("participants", mixedModes, mp);
+  assert.equal(
+    (await current(fresh.id)).assignments.filter((a) => a.required).length,
+    1,
+  );
+});
+
+test("competing mode confirmations write exactly one plan", async () => {
+  const q = await question("MODE-RACE");
+  const base = { questions: selected([q]) };
+  const commands = ["REQUIRED", "OPTIONAL"].map((requirementMode) => ({
+    ...base,
+    requestId: randomUUID(),
+    participants: [{ projectMemberId: member.id, requirementMode }],
+  }));
+  const plans = await Promise.all(
+    commands.map((c) => preview("participants", c)),
+  );
+  const results = await Promise.all(
+    commands.map((c, i) =>
+      request(`${root()}/participants/confirm`, {
+        session: admin,
+        method: "POST",
+        body: { ...c, previewHash: plans[i].previewHash },
+      }),
+    ),
+  );
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+  assert.equal(
+    await db.questionAssignment.count({ where: { questionId: q.id } }),
+    1,
+  );
+  assert.equal(
+    await db.auditEvent.count({
+      where: { requestId: { in: commands.map((c) => c.requestId) } },
+    }),
+    1,
+  );
+});

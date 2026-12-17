@@ -397,14 +397,8 @@ it("participants require explicit new-assignment policy and explain existing ass
   const group = screen.getByRole("group", { name: "Participantes a agregar" });
   const checks = within(group).getAllByRole("checkbox");
   await user.click(checks[0]!);
-  await expectUnavailableWithoutRequest(
-    screen.getByRole("button", { name: "Revisar lote" }),
-    user,
-    "Completa los datos del cambio antes de revisar el lote.",
-  );
-  await user.selectOptions(
-    screen.getByLabelText("Las nuevas asignaciones serán"),
-    "no",
+  expect(screen.getByLabelText("Las nuevas asignaciones serán")).toHaveValue(
+    "QUESTION",
   );
   await user.click(screen.getByRole("button", { name: "Revisar lote" }));
   expect(await screen.findByText(/1 existente sin cambios/)).toBeVisible();
@@ -413,7 +407,7 @@ it("participants require explicit new-assignment policy and explain existing ass
       projectMemberId: data.members.find(
         (m) => m.role === "STAKEHOLDER" && m.active,
       )!.id,
-      required: false,
+      requirementMode: "QUESTION",
     },
   ]);
 });
@@ -465,4 +459,46 @@ it("UX-14: un lote sin cambios es información; solo los bloqueos son un error",
     "Hay errores que debes resolver. No se aplicará ningún cambio.",
   );
   expect(error.closest("[role]")).toHaveAttribute("role", "alert");
+});
+
+it("shows requirement totals and bounded exceptions from the server", async () => {
+  const person = data.members.find(
+    (m) => m.role === "STAKEHOLDER" && m.active,
+  )!;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url, options) => {
+      const p = preview("ADD_PARTICIPANTS", JSON.parse(options.body));
+      return Response.json({
+        ...p,
+        counts: {
+          ...count,
+          requiredAssignments: 0,
+          optionalAssignments: 7,
+          differingAssignments: 7,
+        },
+        items: p.items.map((i) => ({
+          ...i,
+          requirements: {
+            required: 0,
+            optional: 7,
+            differing: 7,
+            exceptions: [{ projectMemberId: person.id, required: false }],
+            moreExceptions: 2,
+          },
+        })),
+      });
+    }),
+  );
+  const { user } = mount("ADD_PARTICIPANTS");
+  await user.click(
+    within(
+      screen.getByRole("group", { name: "Participantes a agregar" }),
+    ).getAllByRole("checkbox")[0]!,
+  );
+  await user.click(screen.getByRole("button", { name: "Revisar lote" }));
+  expect(await screen.findByText(/Quedan obligatorias: 0/)).toBeVisible();
+  await user.click(screen.getByText("Ver resultado por pregunta"));
+  expect(screen.getByText("y 2 más")).toBeVisible();
+  expect(screen.getByText(`${person.displayName}: opcional`)).toBeVisible();
 });

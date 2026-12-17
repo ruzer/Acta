@@ -205,6 +205,9 @@ export class BulkQuestionnaireService {
       operation === "ADD_PARTICIPANTS"
         ? (input as C.BulkParticipantsInput)
         : null;
+    const modeFormat =
+      !!participantInput &&
+      "requirementMode" in participantInput.participants[0]!;
     // Work is only handed to areas that are still active when this commits: hold them first.
     await lockAreas(tx, [
       areaInput?.targetAreaId,
@@ -365,17 +368,26 @@ export class BulkQuestionnaireService {
         }
       }
       if (participantInput) {
+        const outcomes: { projectMemberId: string; required: boolean }[] = [];
         const start = additions.length;
         for (const person of participantInput.participants) {
           const existing = q.assignments.find(
             (a) => a.projectMemberId === person.projectMemberId,
           );
+          const required = existing?.active
+            ? existing.required
+            : "required" in person
+              ? person.required
+              : person.requirementMode === "QUESTION"
+                ? (existing?.required ?? q.required)
+                : person.requirementMode === "REQUIRED";
+          outcomes.push({ projectMemberId: person.projectMemberId, required });
           if (existing?.active) existingAssignments++;
           else
             additions.push({
               questionId: q.id,
               projectMemberId: person.projectMemberId,
-              required: person.required,
+              required,
               existingId: existing?.id ?? null,
             });
           if (existing && !existing.active)
@@ -400,6 +412,16 @@ export class BulkQuestionnaireService {
               "assignments",
               parent?.id ?? null,
             );
+        }
+        if (modeFormat) {
+          const exceptions = outcomes.filter((a) => a.required !== q.required);
+          item.requirements = {
+            required: outcomes.filter((a) => a.required).length,
+            optional: outcomes.filter((a) => !a.required).length,
+            differing: exceptions.length,
+            exceptions: exceptions.slice(0, 5),
+            moreExceptions: Math.max(0, exceptions.length - 5),
+          };
         }
         if (start === additions.length) item.state = "UNCHANGED";
       }
@@ -476,7 +498,13 @@ export class BulkQuestionnaireService {
       operation,
       questions: [...relevant].sort().map((id) => {
         const q = byId.get(id)!;
-        return { id, version: q.lockVersion };
+        return {
+          id,
+          version: q.lockVersion,
+          ...(modeFormat
+            ? { required: q.required, assignments: q.assignments }
+            : {}),
+        };
       }),
       // Administrative changes do not all increment Question.lockVersion.
       areas,
@@ -514,6 +542,22 @@ export class BulkQuestionnaireService {
         newAssignments: additions.filter((a) => !a.existingId).length,
         reactivatedAssignments: additions.filter((a) => a.existingId).length,
         existingAssignments,
+        ...(modeFormat
+          ? {
+              requiredAssignments: items.reduce(
+                (n, i) => n + i.requirements!.required,
+                0,
+              ),
+              optionalAssignments: items.reduce(
+                (n, i) => n + i.requirements!.optional,
+                0,
+              ),
+              differingAssignments: items.reduce(
+                (n, i) => n + i.requirements!.differing,
+                0,
+              ),
+            }
+          : {}),
       },
       items,
       dependencies,
