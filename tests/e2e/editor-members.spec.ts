@@ -173,3 +173,71 @@ test("Un error al buscar nombres permite reintentar sin dar por perdida la asign
   await facts.getByRole("button", { name: "Reintentar" }).click();
   await expect(facts).toContainText(last.displayName);
 });
+
+test("Organizar: la excepción individual se refleja al responder y en Participación", async ({
+  page,
+  browser,
+}) => {
+  await login(page, "admin");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { project, questions } = await draftProject(page);
+  const q = questions[0]!;
+  const base = "/projects/" + project.id;
+  await page.goto(base + "/editor?mode=organize");
+  const opener = page.getByRole("button", { name: q.question, exact: true });
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await page
+    .getByRole("button", { name: "Asignar participantes", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Asignar participante",
+    exact: true,
+  });
+  await dialog
+    .getByLabel("Participante", { exact: true })
+    .selectOption(q.assignments[0]!.projectMemberId);
+  const required = dialog.getByLabel("Participación requerida");
+  await expect(required).toBeChecked();
+  await required.focus();
+  await page.keyboard.press("Space");
+  await expect(required).toBeFocused();
+  await expect(dialog.getByRole("status")).toContainText(
+    "Difiere del valor inicial",
+  );
+  await checkedPage(page, evidence, "assignment-exception", 1440);
+  await page.keyboard.press("Tab");
+  await expect(
+    dialog.getByRole("button", { name: "Guardar asignación" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(opener).toBeFocused();
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    const person = await context.newPage();
+    await login(person, "stakeholder");
+    await person.goto(base + "/respond/" + q.id);
+    await expect(
+      person.getByText(/Esta pregunta es opcional para ti/),
+    ).toBeVisible();
+    await checkedPage(person, evidence, "personal-optional", 390);
+    await person
+      .getByLabel("Comentario adicional (opcional)")
+      .fill("No se cuenta con esa información.");
+    const sent = person.waitForResponse((r) =>
+      r.url().endsWith("/questions/" + q.id + "/response/submit"),
+    );
+    await person
+      .getByRole("button", { name: "Enviar respuesta", exact: true })
+      .click();
+    expect((await sent).ok()).toBe(true);
+  } finally {
+    await context.close();
+  }
+  await page.goto(base + "/participation");
+  const table = page.getByRole("table", { name: "Participación por persona" });
+  await expect(table).toContainText("Obligatorias pendientes: 1");
+  await expect(table).toContainText("Enviadas 1 de 2");
+});

@@ -116,7 +116,12 @@ export class QuestionnaireController {
     @Param("id", ParseUUIDPipe) id: string,
     @Body(new SchemaPipe(assignmentInput)) d: z.infer<typeof assignmentInput>,
   ) {
-    return this.service.assign(r, p, id, d);
+    // El esquema rellena la omisión con true. Solo una elección explícita
+    // puede sustituir el valor de la pregunta o de la asignación anterior.
+    return this.service.assign(r, p, id, {
+      ...d,
+      required: Object.hasOwn(r.body, "required") ? d.required : undefined,
+    });
   }
   @Post("questions/:id/publish") publish(
     @Req() r: ActorRequest,

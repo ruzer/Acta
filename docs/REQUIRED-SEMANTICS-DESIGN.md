@@ -14,9 +14,13 @@ El propietario aprobó los siguientes puntos para su aplicación por etapas.
 2. Exponer la obligatoriedad de la asignación mediante una lectura nueva de contexto, sin añadir campos obligatorios a `responseView` ni reinterpretar resultados históricos de reintentos. La coordinación de frontend y backend no basta por sí sola para esa compatibilidad.
 3. Mantener los valores de asignación existentes, incluidas las invitaciones opcionales. Presentar los desajustes para revisión humana, sin una actualización masiva automática.
 4. Aplicar el nuevo criterio a envíos futuros y correcciones, sin revalidar retrospectivamente ni borrar envíos o decisiones anteriores por el solo cambio de versión.
-5. Las invitaciones nuevas partirán del valor de cada pregunta. Hasta que se implemente esa etapa, se siguen creando con asignaciones opcionales.
+5. Las invitaciones nuevas toman el valor de cada pregunta. Renovar un enlace conserva las asignaciones originales.
 
-**Segunda etapa.** El formulario y el envío ya usan la asignación de la persona, tanto con cuenta como por enlace. El [primer PR](https://github.com/ruzer/Acta/pull/210) añadió las dos lecturas de contexto. Los valores iniciales se abordarán después. No se autorizan cambios de datos, conciliación automática ni migraciones. Cualquier contrato adicional requiere aprobación expresa.
+**Aplicación por etapas.** El [PR #210](https://github.com/ruzer/Acta/pull/210) añadió las consultas de contexto. El [PR #211](https://github.com/ruzer/Acta/pull/211) aplicó la asignación al formulario y al envío. La etapa 7a abarca la asignación individual y las invitaciones nuevas. No se migran ni concilian datos. El lote sigue pidiendo una elección explícita para todas las preguntas.
+
+Al asignar individualmente, el editor muestra lo que se va a guardar. Toma el valor de la pregunta solo en el alta. Si ya hay una asignación, incluso inactiva, muestra la última elección de esa persona. Avisa si difiere del valor de la pregunta o si el cambio puede afectar la cobertura de una decisión. Editar la pregunta después no modifica asignaciones.
+
+En `POST /projects/:projectId/questions/:id/assign` se mantienen los campos existentes. Si se omite `required`, el servidor conserva la elección anterior o, para un alta, toma el valor de la pregunta. Antes la omisión se interpretaba como `true`. Los clientes que envían `true` o `false` siguen eligiendo explícitamente ese valor, incluso si lo rellenaron al validar la entrada. La bitácora registra la decisión efectiva.
 
 ## Problema y alcance en la base v0.12.0
 
@@ -99,7 +103,7 @@ Sin comentario, una ausencia se rechaza también en una pregunta opcional. Una f
 - Mantener la forma de todas las operaciones actuales que reutilizan `responseView`, incluidas invitaciones, resultados idempotentes y exportes. La lectura adicional conserva esos esquemas estrictos. El cambio de criterio del envío requiere actualizar juntos el formulario y el servidor. La compatibilidad debe probarse también con resultados guardados antes de la actualización, no solo con peticiones nuevas.
 - Conservar las reglas de tipo, tamaño, opciones, matriz, comentario y condición. Cambiar cuál de P/A controla la obligatoriedad **sí modifica el comportamiento del envío en los dos desajustes**. Hay que probar ambos casos al activar esa etapa.
 - Para nuevas asignaciones, copiar P una vez y mostrar la elección antes de guardar. Cambiar P más adelante no cambia automáticamente compromisos existentes. Una reactivación conserva su elección anterior salvo cambio explícito, con vista previa; no tratarla como una asignación nueva silenciosa.
-- En un lote con preguntas de valores distintos, presentar «Usar el valor de cada pregunta» o una sustitución explícita. La representación de esa elección necesita diseño de contrato aprobado; el booleano actual por persona no representa valores distintos por pregunta dentro del lote.
+- En un lote con preguntas de valores distintos, presentar «Usar el valor de cada pregunta» o una sustitución explícita. El valor actual por persona no representa valores distintos por pregunta. El propietario aprobó la ampliación el 2026-12-16 para una entrega posterior (7b), separada de 7a.
 - La importación sigue creando preguntas, no participantes. Su «Obligatoria» proporciona el valor inicial para la asignación posterior. No agregar asignaciones al importador ni cambiar el formato JSON/CSV como efecto secundario.
 - Antes de activar la versión, inventariar desajustes y avisar al equipo. Mantener A existentes; cada ajuste posterior debe ser una decisión explícita con bitácora. Sin SQL de conciliación ni migración que iguale campos en silencio.
 - Mantener válidos los envíos anteriores bajo sus reglas originales, sin recrear revisiones ni fuentes. Una corrección futura se valida con el compromiso vigente. Los efectos de un cambio manual de A en decisiones siguen las reglas de cobertura existentes y deben advertirse antes de confirmar.
@@ -175,7 +179,7 @@ COMMIT;
 
 ## Interfaz y ayuda por etapas
 
-El formulario ya usa las indicaciones descritas aquí. Los demás ejemplos orientan la revisión de textos de la etapa siguiente.
+Estos ejemplos explican la diferencia entre la regla de la pregunta y la de cada persona.
 
 - En la pregunta: «Obligatoria al asignar por primera vez. Puedes ajustar este valor para cada persona».
 - En la asignación: «Esta persona debe responder» y, si difiere, «Distinto del valor inicial de la pregunta».
@@ -187,14 +191,14 @@ Actualizar `Help.tsx`, las guías de participante, revisión y asignación en `d
 
 ### Relación acotada con #173
 
-[#173](https://github.com/ruzer/Acta/issues/173) plantea poder agregar preguntas a una participación existente. Si reutilizara sin cambios la creación actual de invitaciones, nacerían con A=`false`. Resolver y aprobar primero la semántica de #177 evita perpetuar ese desajuste. Este documento no diseña enlaces, actualización de su alcance ni vinculación de cuentas.
+[#173](https://github.com/ruzer/Acta/issues/173) plantea poder agregar preguntas a una participación existente. Las invitaciones nuevas ya toman el valor de cada pregunta. Esta entrega no permite añadir preguntas a un enlace existente. Este documento no diseña enlaces, actualización de su alcance ni vinculación de cuentas.
 
 ## Validación necesaria y secuencia de implementación
 
 1. Aprobar semántica, transición de datos y contrato exacto. Preparar pruebas de las cuatro combinaciones, con y sin comentario, tipo matriz, condición no aplicable y respuesta anterior.
 2. Un PR de contrato de contexto y lectura efectiva, con prueba de reintentos creados antes de actualizar y compatibilidad de clientes. Conservar `responseView` y `AuditEvent.result`; no activar parcialmente formulario y servidor. Requiere autorización previa del propietario.
 3. Aplicar el mismo criterio en formulario y envío; conservar tipos, condiciones y controles de acceso. Probar cuentas e invitados, revisión, decisiones vigentes y correcciones de envíos antiguos.
-4. En un PR coordinado, cambiar los valores iniciales de asignación individual, masiva e invitaciones, mostrando excepciones y reactivaciones. Importación debe seguir sin crear miembros ni asignaciones.
+4. Separar los valores iniciales de asignación individual e invitaciones (7a) de los del lote (7b). Mostrar excepciones y reactivaciones. Importación debe seguir sin crear miembros ni asignaciones.
 5. Probar el recorrido completo: crear/importar pregunta → asignar con valor distinto → formulario → envío → Participación → Atención → revisión → exporte/informe. Pruebas de regresión para decisiones ya registradas y JSON/CSV histórico.
 6. Verificar teclado, foco, lector de pantalla automatizado y móvil, junto con pruebas de ayuda. Distinguir comprobación automatizada de lector de pantalla humano.
 
@@ -211,11 +215,11 @@ Una pregunta aplicable se comporta así con cuenta o por enlace, cualquiera que 
 
 El guardado permite borradores incompletos. La regla se vuelve a consultar al enviar. Si cambió y el envío se rechaza, el formulario conserva el borrador, muestra el error y vuelve a consultar la indicación. Una lectura tardía no reemplaza lo escrito. Si no hay conexión, se avisa que no se pudo comprobar la regla. No se repite la escritura.
 
-Antes de activar el cambio, [inventaría las diferencias por proyecto](#diagnóstico-de-solo-lectura-por-proyecto) y avisa al equipo. Actualiza el servidor antes o junto con la interfaz y recarga las pestañas abiertas. Se respetan los envíos anteriores. Una nueva corrección se valida con la asignación vigente. Se mantienen los valores iniciales actuales, incluidas las invitaciones opcionales, hasta la etapa siguiente. No se migran ni concilian datos.
+Antes de activar el cambio, [inventaría las diferencias por proyecto](#diagnóstico-de-solo-lectura-por-proyecto) y avisa al equipo. Actualiza el servidor antes o junto con la interfaz y recarga las pestañas abiertas. Se respetan los envíos anteriores. Una nueva corrección se valida con la asignación vigente. Las invitaciones anteriores conservan sus valores, incluso cuando eran opcionales para preguntas marcadas como obligatorias. No se migran ni concilian datos.
 
 ### Costo observado de la segunda etapa
 
-El 16 de diciembre de 2026 se comparó `c2ee9d0` con este cambio en Chromium, con el servidor local, Vite en desarrollo, PostgreSQL y datos ficticios. Se abrió una pregunta de texto corto, se escribió una respuesta y se envió. La primera lectura de contexto sustituye a la de respuesta. La tabla cuenta solo lecturas de respuesta o contexto de esa pregunta. En desarrollo la invitación hizo dos lecturas iniciales en ambas versiones.
+El 16 de diciembre de 2026 se comparó `c2ee9d0` con el cambio del PR #211 en Chromium, con el servidor local, Vite en desarrollo, PostgreSQL y datos ficticios. Se abrió una pregunta de texto corto, se escribió una respuesta y se envió. La primera lectura de contexto sustituye a la de respuesta. La tabla cuenta solo lecturas de respuesta o contexto de esa pregunta. En desarrollo la invitación hizo dos lecturas iniciales en ambas versiones.
 
 | Acceso | Lecturas antes → después | Lectura tras guardar | Lectura tras enviar | Escrituras antes → después |
 | --- | --- | --- | --- | --- |
@@ -225,3 +229,20 @@ El 16 de diciembre de 2026 se comparó `c2ee9d0` con este cambio en Chromium, co
 Tiempo desde la petición hasta recibir las cabeceras, en una sola ejecución por caso. Las lecturas se hacen en segundo plano y no se suman como demora del envío. Cada guardado efectivo, incluido el automático, supone una lectura adicional. También se relee al adjuntar o retirar un archivo y si el servidor rechaza el valor de la respuesta al enviar. En el servidor, cada envío nuevo que llega a la validación consulta una vez la asignación activa. No se midió capacidad ni rendimiento en otras instalaciones.
 
 Se repitió el ensayo de compatibilidad con operaciones guardadas en `c2ee9d0` y ambas asignaciones cambiadas en la copia de prueba. Los ocho reintentos conservaron resultados y huellas. Los ocho cambios de contenido con el mismo identificador devolvieron 409. La bitácora siguió en 56 eventos y se conservaron las dos revisiones.
+
+### Guardados con y sin lectura posterior (7a)
+
+El 16 de diciembre de 2026 se compararon dos secuencias sobre el mismo servidor de prueba de 7a. Una solo guardaba el borrador. La otra consultaba `response-context` una vez después de cada guardado exitoso y comprobaba la versión y la obligatoriedad devueltas. Se midió la petición completa, sin reintentos. La interfaz hace la lectura en segundo plano. Su tiempo no representa una espera obligatoria para seguir escribiendo.
+
+Un programa local de prueba reutilizó la preparación, `scheduleDraftWrites` y `summarizeDraftWrites` de [draft-load.mjs](../scripts/draft-load.mjs). El comando habitual solo mide escrituras. Se prepararon 300 preguntas, 50 cuentas y 15 000 asignaciones ficticias. Cada tanda comenzó con el servidor recién iniciado y su propia copia idéntica de PostgreSQL 18.7 en Docker. No se ejecutaron otras pruebas de esta tarea durante las mediciones.
+
+| Ritmo | Lectura posterior | Guardados correctos | HTTP 500 al guardar | Lecturas correctas | Mediana de la lectura | Percentil 95 de la lectura |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Uno cada 600 ms | Sin lectura | 100/100 | 0 | — | — | — |
+| Uno cada 600 ms | Con lectura | 100/100 | 0 | 100/100 | 165 ms | 182 ms |
+| Tres ráfagas de 50 | Sin lectura | 48/150 | 102 | — | — | — |
+| Tres ráfagas de 50 | Con lectura | 49/150 | 101 | 49/49 | 124–184 ms | 1894–2135 ms |
+
+Las cifras de tiempo de las ráfagas son el intervalo de resultados de las tres tandas, sin mezclar muestras. Primero se probaron los guardados espaciados con lectura y luego sin ella. La mediana de la escritura fue de 578 y 330 ms, respectivamente. En las ráfagas se alternó el orden de cada pareja. Sin lectura se guardaron 16, 16 y 16 borradores. Con lectura se guardaron 17, 16 y 16. El servidor registró 203 errores de transacción de Prisma (`P2028`).
+
+La lectura agrega una petición por guardado efectivo, incluido el automático. En una primera serie exploratoria sin restaurar la base entre tandas, ambas variantes completaron los 100 guardados espaciados, con medianas de escritura de 608 ms sin lectura y 324 ms con ella. En una ráfaga por variante se guardaron 28 y 16 de 50, respectivamente. El orden y el estado inicial influyen en la comparación. Estas pruebas no aíslan un cambio de velocidad ni acreditan capacidad para 50 guardados simultáneos.

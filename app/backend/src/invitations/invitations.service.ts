@@ -235,6 +235,11 @@ export class InvitationsService {
             publication: "PUBLISHED",
           },
           include: {
+            QuestionRevision_questionRecord: {
+              orderBy: { number: "desc" },
+              take: 1,
+              select: { required: true },
+            },
             QuestionCondition_child: true,
             QuestionDisposition_question: { where: { revokedAt: null } },
           },
@@ -304,11 +309,11 @@ export class InvitationsService {
           },
         });
         await tx.questionAssignment.createMany({
-          data: d.questionIds.map((questionId) => ({
+          data: questions.map((q) => ({
             projectId,
-            questionId,
+            questionId: q.id,
             projectMemberId: member.id,
-            required: false,
+            required: q.QuestionRevision_questionRecord[0]!.required,
           })),
         });
         const result = present(

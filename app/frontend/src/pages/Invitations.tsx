@@ -79,6 +79,28 @@ export function InvitationLink({
     </Dialog>
   );
 }
+function InvitationRequirements({ questions }: { questions: QuestionView[] }) {
+  const required = questions.filter((q) => q.required).length;
+  return (
+    <>
+      <p role="status">
+        Obligatorias: {required} · Opcionales: {questions.length - required}
+      </p>
+      <details>
+        <summary>Revisar preguntas incluidas</summary>
+        <ul>
+          {questions.map((q) => (
+            <li key={q.id}>
+              {q.externalId} · {q.question} ·{" "}
+              {q.required ? "Obligatoria" : "Opcional"}
+            </li>
+          ))}
+        </ul>
+      </details>
+    </>
+  );
+}
+
 export function CreateInvitation({
   projectId,
   questions,
@@ -399,18 +421,7 @@ export function CreateInvitation({
                   en Organizar. La selección se conserva al cerrar.
                 </p>
               )}
-              <details>
-                <summary>
-                  Revisar preguntas incluidas ({selectedQuestions.length})
-                </summary>
-                <ul>
-                  {selectedQuestions.map((q) => (
-                    <li key={q.id}>
-                      {q.externalId} · {q.question}
-                    </li>
-                  ))}
-                </ul>
-              </details>
+              <InvitationRequirements questions={selectedQuestions} />
               {!validScope && (
                 <Alert error>
                   Selecciona entre 1 y 500 preguntas publicadas. Esta acción no
@@ -472,16 +483,7 @@ export function CreateInvitation({
                       ? "pregunta publicada"
                       : "preguntas publicadas"}
                   </span>
-                  <details>
-                    <summary>Revisar preguntas incluidas</summary>
-                    <ul>
-                      {selectedQuestions.map((q) => (
-                        <li key={q.id}>
-                          {q.externalId} · {q.question}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
+                  <InvitationRequirements questions={selectedQuestions} />
                 </dd>
                 <dt>Área de la aportación</dt>
                 <dd>

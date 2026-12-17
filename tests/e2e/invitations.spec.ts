@@ -136,7 +136,7 @@ for (const width of [1440, 390])
         page.getByLabel("Tu respuesta", { exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByText(/Esta pregunta es opcional para ti/),
+        page.getByText(/Debes responder esta pregunta/),
       ).toBeVisible();
       await accessible(page);
       await page
@@ -595,6 +595,20 @@ test("ACTA NEXT: crear desde el gestor conserva alcance explícito y el invitado
     dialog.getByText("No se enviará ningún correo.", { exact: false }),
   ).toBeVisible();
   await accessible(page);
+  await expect(
+    dialog.getByText("Obligatorias: 1 · Opcionales: 0"),
+  ).toBeVisible();
+  const details = dialog.getByText("Revisar preguntas incluidas", {
+    exact: true,
+  });
+  await details.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    dialog
+      .getByRole("listitem")
+      .filter({ hasText: fixture.question.externalId }),
+  ).toContainText("Obligatoria");
+  await page.keyboard.press("Space");
   const creation = page.waitForResponse(
     (r) =>
       r.url().endsWith(`/projects/${fixture.projectId}/invitations`) &&

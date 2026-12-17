@@ -380,7 +380,10 @@ export function ImportStructure() {
                   "Una explicación adicional; puedes dejarla vacía.",
                 ],
                 ["Tipo", "Sí/No, Texto corto, Texto largo, Fecha o Número."],
-                ["Obligatoria", "Sí o No: indica si se debe responder."],
+                [
+                  "Obligatoria",
+                  "Sí o No. Es el valor inicial al asignar. Importar no asigna personas.",
+                ],
                 [
                   "Área responsable",
                   "El nombre del área que revisará la pregunta; no asigna personas.",

@@ -482,3 +482,29 @@ it("la ayuda distingue la obligación de cada persona, el envío y la aprobació
     );
   }
 });
+
+it("la ayuda explica el valor inicial, las excepciones y la reactivación", () => {
+  for (const path of [
+    "app/frontend/src/pages/Help.tsx",
+    "docs/pilot/GUIA-ADMINISTRACION.md",
+    `${folder}/PREGUNTAS-FRECUENTES.md`,
+  ]) {
+    const text = compact(read(path));
+    expect(text, path).toContain("Acta usa el valor inicial de la pregunta");
+    expect(text, path).toContain("Participación requerida");
+    expect(text, path).toContain(
+      "Al reactivar se conserva la elección anterior",
+    );
+  }
+  for (const path of [
+    "app/frontend/src/pages/Help.tsx",
+    "docs/EXTERNAL-INVITATIONS.md",
+    `${folder}/PREGUNTAS-FRECUENTES.md`,
+  ]) {
+    const text = compact(read(path));
+    expect(text, path).toContain(
+      "Cada invitación nueva toma el valor de cada pregunta.",
+    );
+    expect(text, path).toContain("Renovar el enlace conserva la asignación.");
+  }
+});
