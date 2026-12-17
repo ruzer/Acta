@@ -352,7 +352,15 @@ export const bulkParticipantsInput = z
   .strictObject({
     ...bulkBase,
     participants: z
-      .array(z.strictObject({ projectMemberId: id, required: z.boolean() }))
+      .array(
+        z.union([
+          z.strictObject({ projectMemberId: id, required: z.boolean() }),
+          z.strictObject({
+            projectMemberId: id,
+            requirementMode: z.enum(["QUESTION", "REQUIRED", "OPTIONAL"]),
+          }),
+        ]),
+      )
       .min(1)
       .max(20)
       .refine(
@@ -363,6 +371,13 @@ export const bulkParticipantsInput = z
   .refine(
     (d) => d.questions.length * d.participants.length <= 10000,
     "El lote excede 10.000 asignaciones. Reduce la selección.",
+  )
+  .refine(
+    (d) =>
+      d.participants.every(
+        (p) => "required" in p === "required" in d.participants[0]!,
+      ),
+    "No mezcles formatos de participantes.",
   );
 export const bulkPublishInput = z.strictObject(bulkBase);
 const bulkHash = z.string().regex(/^[a-f0-9]{64}$/);
@@ -397,6 +412,9 @@ export const bulkPreview = z.strictObject({
     newAssignments: z.number().int().nonnegative(),
     reactivatedAssignments: z.number().int().nonnegative(),
     existingAssignments: z.number().int().nonnegative(),
+    requiredAssignments: z.number().int().nonnegative().optional(),
+    optionalAssignments: z.number().int().nonnegative().optional(),
+    differingAssignments: z.number().int().nonnegative().optional(),
   }),
   items: z.array(
     z.strictObject({
@@ -411,6 +429,19 @@ export const bulkPreview = z.strictObject({
       ]),
       errors: z.array(bulkIssue),
       warnings: z.array(bulkIssue),
+      requirements: z
+        .strictObject({
+          required: z.number().int().nonnegative(),
+          optional: z.number().int().nonnegative(),
+          differing: z.number().int().nonnegative(),
+          exceptions: z
+            .array(
+              z.strictObject({ projectMemberId: id, required: z.boolean() }),
+            )
+            .max(5),
+          moreExceptions: z.number().int().nonnegative(),
+        })
+        .optional(),
     }),
   ),
   dependencies: z.array(

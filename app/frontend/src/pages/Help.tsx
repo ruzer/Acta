@@ -253,9 +253,11 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
             <li>
               En <strong>Cuestionario</strong> → <strong>Organizar</strong> →{" "}
               <strong>Seleccionar preguntas</strong>, elige el alcance. Pulsa{" "}
-              <strong>Agregar participantes</strong>, marca personas y elige si
-              su respuesta será obligatoria. Esta elección determina quién debe
-              responder, aunque la pregunta diga otra cosa. Pulsa{" "}
+              <strong>Agregar participantes</strong>, marca personas. Se
+              preselecciona Usar el valor de cada pregunta; las reactivadas
+              conservan su elección. Obligatorias y Opcionales sustituyen el
+              valor al crear o reactivar. Las activas se conservan. Revisa los
+              totales y las excepciones por pregunta. Pulsa{" "}
               <strong>Revisar lote</strong> y confirma la cantidad indicada.
               Vuelve a seleccionar solo lo autorizado:{" "}
               <strong>Publicar seleccionadas</strong> →{" "}

@@ -8,7 +8,7 @@ En **Asignar participantes**, elige a la persona y revisa **Participación reque
 
 Antes de **Guardar asignación**, revisa el aviso si hay una diferencia o una reactivación. Por ejemplo, una pregunta inicialmente obligatoria puede quedar opcional para una persona. Si retiras y reactivas esa asignación, seguirá siendo opcional salvo que la cambies. Editar la pregunta no modifica las asignaciones. Cambiar una asignación puede afectar los pendientes y las decisiones vigentes.
 
-Al crear una [invitación](EXTERNAL-INVITATIONS.md), revisa qué preguntas serán obligatorias. En **Agregar participantes** por lote, todavía debes elegir una sola opción para el conjunto.
+Al crear una [invitación](EXTERNAL-INVITATIONS.md), revisa qué preguntas serán obligatorias. En **Agregar participantes** por lote, se preselecciona **Usar el valor de cada pregunta**. Las reactivadas conservan su elección; **Obligatorias** y **Opcionales** la sustituyen al crear o reactivar. Revisa los totales y las excepciones por pregunta antes de confirmar.
 
 ## Selección y operaciones por lote
 
