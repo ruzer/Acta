@@ -20,6 +20,8 @@ Docker, Docker Compose **2.24.4+**, conexión para descargar dependencias/imáge
 
 **Sin mínimos garantizados.** Hay [mediciones de referencia](RESOURCE-REFERENCE.md) de CPU, RAM, imágenes y volúmenes con cinco usuarios ficticios concurrentes, importación CSV y evidencia de varios MiB. Son una ejecución breve ARM64, no capacidad garantizada. Dimensiona según carga, evidencia, retención y backups, y mide en tu entorno antes de comprometer capacidad. El tamaño máximo por archivo y otros límites están en [Configuración](CONFIGURATION.md); no equivalen a requisitos mínimos del servidor.
 
+Al dimensionar, mide cuánto espera la última persona cuando muchas guardan a la vez en el mismo proyecto. En el [ensayo de 50 guardados simultáneos](RESOURCE-REFERENCE.md#ráfagas-de-50-guardados) se completaron los 150 intentos de tres tandas, pero una solicitud tardó casi 15 segundos. Comprueba también los plazos de espera de tu red y de tu servidor intermedio.
+
 ## Quick Start local
 
 Hay dos caminos equivalentes (ver [Instalación guiada y Configuración](ADMIN-CENTER.md)). Desde la raíz, con DEMO_SEED=false:

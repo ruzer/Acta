@@ -433,3 +433,159 @@ constituye equivalencia exhaustiva de todos los efectos persistidos.
 No se midieron otros hosts, x86_64, otros tamaños, otros pools, red externa,
 personas reales ni producción. Persisten los 56 fallos de las ráfagas candidatas.
 Cualquier decisión de capacidad requiere un ensayo propio con la carga esperada.
+
+## Ráfagas de 50 guardados
+
+**17 de diciembre de 2026.** En tres ráfagas de 50 personas del mismo proyecto
+se guardaron **150 de 150 borradores al primer intento**. En la comparación
+directa, la base guardó 75 de 150. La mediana de la candidata fue 7,48 s y el
+percentil 95 fue 14,16 s. El último guardado tardó 14,87 s. La persona que llega
+al final sigue esperando su turno. Mide también esa espera al dimensionar.
+
+Cada proceso del servidor deja pasar un guardado de borrador por proyecto a la
+vez, antes de pedir la transacción. Los demás proyectos tienen turnos separados.
+El bloqueo de PostgreSQL sigue coordinando las escrituras, incluso desde otros
+procesos. Dentro del bloqueo se vuelven a comprobar permisos, versión e identidad
+de la solicitud. Se conservan el recálculo completo y la escritura de la bitácora
+en la misma transacción.
+
+### Qué se comparó
+
+La base fue [82fb2e6](https://github.com/ruzer/Acta/commit/82fb2e624e025f51a6a74e156b2855e02a5fc9aa).
+Un proceso local de Node 26.11.1 en macOS ARM64 (12 CPU lógicas, 32 GiB),
+PostgreSQL 18.7 en Docker Desktop (12 CPU, 7,75 GiB para la máquina virtual).
+Datos ficticios en un proyecto con 300 preguntas publicadas de texto largo
+independientes, 50 cuentas y 15 000 asignaciones activas. Sin adjuntos.
+Cada persona guardó una pregunta distinta.
+
+Se adaptó el programa local del [ensayo anterior](REQUIRED-SEMANTICS-DESIGN.md#guardados-con-y-sin-lectura-posterior-7a).
+Ese programa reutilizó la preparación por API de [draft-load.mjs](../scripts/draft-load.mjs),
+su calendario de envíos y su resumen. Conservó las sesiones de prueba y tomó
+una copia de la misma base con `createdb -T` antes de iniciar un servidor nuevo
+por tanda. Comparaba guardar con y sin una lectura de `response-context` tras
+cada éxito, comprobando versión y obligatoriedad. Es una ampliación local del
+ensayo. El comando habitual solo mide escrituras.
+
+Para cada alternativa se repitió el mismo protocolo sin lectura posterior ni
+reintentos, en orden base/alternativa, alternativa/base, base/alternativa.
+Cada solicitud usó un identificador nuevo. Se exigieron HTTP 200 y la versión
+esperada. Los tiempos son de las solicitudes correctas, agrupadas por variante.
+Todos los fallos de la tabla fueron HTTP 500. Las bases varían incluso con
+los mismos datos. Comparar solo los tiempos de los éxitos favorece a las
+variantes que abandonan parte de la cola.
+
+| Alternativa | Base por tanda | Alternativa por tanda | Correctos | Mediana | Percentil 95 |
+| --- | --- | --- | ---: | ---: | ---: |
+| Recálculo de una pregunta, prototipo | 16, 21, 33 | 50, 49, 50 | 149/150 | 1,40 s | 2,48 s |
+| Turno previo a la transacción, adoptado | 31, 22, 22 | 50, 50, 50 | 150/150 | 7,48 s | 14,16 s |
+| Más conexiones y plazos mayores, prototipo | 36, 22, 16 | 50, 50, 50 | 150/150 | 7,53 s | 14,03 s |
+
+- El prototipo de recálculo (3c) limitó las asignaciones, preguntas y respuestas
+  de la cobertura y la evaluación de estados a la pregunta editada.
+  Solo sirve para este caso sin dependencias. Antes de adoptarlo habría que
+  incluir condiciones y preguntas afectadas, comparar contra el cálculo completo
+  en las 2 000 secuencias previstas y comprobar las validaciones y la bitácora.
+  Esa equivalencia queda pendiente.
+- En una copia de laboratorio se parametrizaron simultáneamente las conexiones
+  (16), la espera de conexión (25 s) y el plazo de la transacción (20 s).
+  No se aisló el efecto de cada parámetro. El turno previo obtuvo los mismos
+  aciertos sin ampliar recursos ni plazos. Se conservan las opciones actuales.
+
+### Dónde se espera
+
+En [Database](../app/backend/src/database/database.module.ts), Acta pasa la
+cadena de conexión a `PrismaPg`. En este entorno, `pg-pool` 3.14.0
+(`index.js`) admite 10 conexiones por proceso por omisión. Prisma 7.10.1
+(`@prisma/client/runtime/client.js`) espera hasta 2 000 ms para iniciar
+la transacción interactiva. [AccessService.mutate](../app/backend/src/administration/access.service.ts)
+fija un plazo de 15 000 ms dentro de ella y pide `FOR UPDATE` sobre
+la fila del proyecto. Dos personas pueden bloquearse aunque contesten
+preguntas distintas.
+
+Una ráfaga adicional por variante midió el tiempo del cliente PostgreSQL y
+las fases del servidor. Tiempos en milisegundos, mediana / percentil 95,
+solo guardados correctos (16 y 50). El tiempo total de la transacción va
+desde la entrada en la función hasta la confirmación. No incluye la cola
+previa. Los percentiles de las partes no se suman.
+
+| Fase | Base | Con turno |
+| --- | ---: | ---: |
+| Solicitud de transacción hasta obtener conexión | 6,56 / 1 899 | 0,23 / 0,38 |
+| Espera del bloqueo del proyecto | 2 193 / 2 782 | 0,49 / 0,84 |
+| Permisos y primera lectura tras el bloqueo | 16,92 / 30,39 | 15,21 / 26,31 |
+| Validaciones y escritura hasta el recálculo | 5,05 / 14,01 | 4,02 / 5,56 |
+| Recálculo de revisión del proyecto | 257 / 289 | 243 / 266 |
+| Segunda lectura y construcción de la respuesta | 17,93 / 23,98 | 17,92 / 22,00 |
+| Bitácora y confirmación | 2,93 / 5,37 | 2,26 / 4,90 |
+| Transacción completa | 2 491 / 3 096 | 285 / 316 |
+
+En la base fallaron 34 solicitudes con `P2028` al iniciar la transacción
+(mediana de 2 068 ms). Ninguna agotó el plazo de 15 s dentro de ella.
+En ambos casos hubo hasta 10 conexiones ocupadas y 40 solicitudes en espera,
+incluida la autenticación previa. Entre las llamadas al controlador de
+PostgreSQL medidas sin el bloqueo explícito, ninguna superó 100 ms
+(máximos de 36,24 y 34,26 ms). El recálculo incluye transferir y procesar
+datos en el servidor de Acta. No es el tiempo de una sola consulta.
+
+Se observó otra pareja con una consulta a `pg_stat_activity` cada 40 ms.
+La base llegó a 10 transacciones simultáneas y hasta 9 esperaban el bloqueo
+del proyecto. Con el turno hubo como máximo una transacción y ninguna muestra
+de espera por ese bloqueo. No se observaron otros bloqueos en ninguna de las
+dos tandas. El muestreo puede omitir esperas breves. La espera en memoria
+antes de pedir conexión tuvo mediana de 7,12 s, percentil 95 de 13,96 s
+y máximo de 14,55 s. Esta segunda traza de la candidata se repitió con un
+cliente nuevo tras un corte de conexión al reiniciar el servidor de prueba.
+La ejecución interrumpida no se cuenta como éxito.
+
+### Reintento del navegador
+
+Se montaron 50 copias de [useDraftAutosave](../app/frontend/src/use-draft-autosave.ts)
+en una página de Chromium 160 con datos ficticios. Cada copia usó una cuenta
+independiente a través de un puente de Playwright que hizo la petición HTTP
+real y conservó el identificador y contenido al reintentar. Se adelantaron
+solo periodos de inactividad del reloj del navegador. Los envíos y la
+dispersión del segundo intento se ejecutaron en tiempo real. Se comprobó
+que el texto seguía en los 50 campos, incluso tras un fallo. Es una prueba
+del autoguardado aislado, sin montar el formulario completo ni abrir
+50 dispositivos.
+
+| Tres tandas por opción | Primer intento | Recuperados en el siguiente | Total | Peticiones |
+| --- | ---: | ---: | ---: | ---: |
+| Base, espera habitual de 60 s tras el primer fallo | 72/150 | 51/78 | 123/150 | 228 |
+| Base, prototipo con 0 a 10 s adicionales al azar | 101/150 | 49/49 | 150/150 | 199 |
+| Turno previo, navegador sin cambios | 150/150 | 0 necesarios | 150/150 | 150 |
+
+El orden entre espera habitual y aleatoria se invirtió en la segunda pareja.
+Los primeros intentos ya daban cifras distintas antes de
+reintentar. No se puede atribuir toda la diferencia a la dispersión. Con
+ella, el percentil 95 hasta guardar fue 68,99 s en el reloj de prueba.
+Con el turno en el servidor fue 14,62 s. El navegador conserva su política
+actual. El ensayo se detuvo tras la primera repetición por persona y no
+predice qué pasaría tras varios minutos de errores.
+
+### Lectura posterior, integridad y dimensionamiento
+
+Se repitieron tres parejas con una lectura de contexto después de cada éxito,
+sin reintentos. La base guardó 48/150 y completó 48/48 lecturas. La candidata
+guardó 150/150 y completó 150/150 lecturas. Su percentil 95 fue 14,69 s al
+guardar y 42 ms al leer. Con un guardado cada 600 ms y lectura posterior,
+ambas completaron 100/100 escrituras y 100/100 lecturas. Las medianas de
+escritura fueron 316 y 325 ms, respectivamente.
+
+Se contrastaron las 39 copias de las tandas completas, incluidas las trazas
+y los prototipos. En conjunto hubo 1 620 guardados correctos y 1 620 eventos
+de guardado con identificadores distintos dentro de cada tanda. Se verificaron
+el texto final y la versión de cada uno de los 1 520 borradores y hubo cero
+revisiones enviadas. Las dos tandas espaciadas escribieron dos veces en cada
+borrador. La [prueba de concurrencia](../tests/integration/responses.test.mjs)
+parte además de una respuesta ya enviada y comprueba qué ocurre al repetir la
+misma solicitud y al cambiar su contenido.
+
+Para dimensionar, considera **hasta 50 guardados juntos en este escenario**.
+El turno desplaza la espera fuera de PostgreSQL, pero no acelera el recálculo.
+Una carga continua que supere la velocidad de guardado puede acumular
+solicitudes en memoria. La cola es local al proceso, no persiste al reiniciarlo
+y no coordina varias réplicas. Otros tipos de escritura siguen compitiendo por
+el bloqueo. Antes de fijar una capacidad, repite la prueba con tu cuestionario,
+la mezcla de operaciones real y los plazos de tu red. No se midieron varias
+réplicas, ráfagas sostenidas, proyectos mayores ni personas reales.
