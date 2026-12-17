@@ -26,6 +26,10 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 - **La misma regla al responder y enviar.** Con cuenta o por invitación, el formulario y el envío respetan lo que se asignó a cada persona. Si cambia la regla y se rechaza el envío, Acta muestra la indicación actual y conserva el borrador. Antes de actualizar, [revisa las diferencias y coordina la actualización](docs/SELF-HOSTING.md#actualizar).
 
+### Documentation
+
+- **Diseño de Equipo y accesos.** [Propuesta sin aprobar](docs/TEAM-ACCESS-DESIGN.md) para distinguir equipo con cuenta e invitaciones por enlace, conservar permisos y mostrar el contexto del proyecto (Refs #172). Sin implementación.
+
 ## [0.12.1] - 2026-11-27
 
 ### Fixed
