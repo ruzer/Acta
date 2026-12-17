@@ -6,7 +6,10 @@ import { questionnaireView } from "@requirements/contracts";
 import fixture from "../../../../../tests/fixtures/analyst-visual.json";
 import { EditorWorkspace } from "./EditorWorkspace";
 const data = questionnaireView.parse(fixture.questionnaire);
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 it("Escribir muestra contenido completo, alta contextual y conserva seguimiento independiente", async () => {
   const user = userEvent.setup(),
     edit = vi.fn();
@@ -63,8 +66,13 @@ it("modos permiten flechas, Home/End y relacionan cada panel sin etapas obligato
   expect(screen.getByRole("tab", { name: "Escribir" })).toHaveFocus();
 });
 it.each([10, 50, 120, 300])(
-  "Organizar busca y selecciona por identidad con %i preguntas sin expandirlas todas",
+  "En pantalla estrecha, Organizar busca y selecciona por identidad con %i preguntas sin expandirlas todas",
   async (count) => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     const user = userEvent.setup();
     Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
       configurable: true,
@@ -401,5 +409,4 @@ it("recorrer cruza páginas sin remontar el inspector ni borrar casillas", async
   ).toHaveAttribute("aria-current", "true");
   expect(screen.getByText("1 pregunta seleccionada")).toBeVisible();
   expect(next).toHaveFocus();
-  vi.unstubAllGlobals();
 });
