@@ -54,7 +54,9 @@ export function BulkDialog({
   const [sourceArea, setSourceArea] = useState("");
   const [allAreas, setAllAreas] = useState(false);
   const [members, setMembers] = useState<Map<string, MemberView>>(new Map());
-  const [required, setRequired] = useState<"" | "yes" | "no">("");
+  const [required, setRequired] = useState<
+    "QUESTION" | "REQUIRED" | "OPTIONAL"
+  >("QUESTION");
   const [preview, setPreview] = useState<BulkPreview | null>(null);
   const [command, setCommand] = useState<Command | null>(null);
   const [busy, setBusy] = useState(false);
@@ -81,7 +83,7 @@ export function BulkDialog({
     operation === "PUBLISH" ||
     (operation === "ASSIGN_AREA"
       ? !!targetArea && (allAreas || !!sourceArea)
-      : members.size > 0 && required !== "");
+      : members.size > 0);
   async function review(reload = false) {
     setBusy(true);
     setError("");
@@ -116,7 +118,7 @@ export function BulkDialog({
           ...common,
           participants: [...members.keys()].map((projectMemberId) => ({
             projectMemberId,
-            required: required === "yes",
+            requirementMode: required,
           })),
         };
         result = await api("bulkParticipantsPreview", { projectId }, next);
@@ -276,15 +278,19 @@ export function BulkDialog({
                       setRequired(e.target.value as typeof required)
                     }
                   >
-                    <option value="">Elige la obligatoriedad</option>
-                    <option value="yes">Obligatorias</option>
-                    <option value="no">Opcionales</option>
+                    <option value="QUESTION">
+                      Usar el valor de cada pregunta
+                    </option>
+                    <option value="REQUIRED">Obligatorias</option>
+                    <option value="OPTIONAL">Opcionales</option>
                   </Select>
                 </fieldset>
                 <p className="hint">
                   Las asignaciones activas existentes se conservan sin cambiar
-                  su obligatoriedad. Las inactivas se reactivan con la opción
-                  elegida.
+                  su obligatoriedad. Con el valor de cada pregunta, las
+                  inactivas conservan su elección anterior. Obligatorias y
+                  Opcionales sustituyen explícitamente el valor al crear o
+                  reactivar.
                 </p>
               </>
             )}
@@ -382,8 +388,21 @@ export function BulkDialog({
                   Agregar:{" "}
                   {[...members.values()].map((m) => m.displayName).join(", ")}.
                   Nuevas o reactivadas:{" "}
-                  {required === "yes" ? "obligatorias" : "opcionales"}.
+                  {required === "QUESTION"
+                    ? "valor de cada pregunta; reactivadas conservan su elección"
+                    : required === "REQUIRED"
+                      ? "obligatorias"
+                      : "opcionales"}
+                  .
                 </p>
+                {preview.counts.requiredAssignments !== undefined && (
+                  <p>
+                    Quedan obligatorias: {preview.counts.requiredAssignments} ·
+                    Quedan opcionales: {preview.counts.optionalAssignments} ·
+                    Difieren de la pregunta:{" "}
+                    {preview.counts.differingAssignments}.
+                  </p>
+                )}
                 <p>
                   {plural(
                     preview.counts.newAssignments,
@@ -464,6 +483,27 @@ export function BulkDialog({
                         {states[item.state]}
                       </StatusChip>
                     </div>
+                    {item.requirements && (
+                      <div>
+                        <p>
+                          Obligatorias: {item.requirements.required} ·
+                          Opcionales: {item.requirements.optional} ·
+                          Excepciones: {item.requirements.differing}.
+                        </p>
+                        <ul>
+                          {item.requirements.exceptions.map((e) => (
+                            <li key={e.projectMemberId}>
+                              {members.get(e.projectMemberId)?.displayName ??
+                                e.projectMemberId}
+                              : {e.required ? "obligatoria" : "opcional"}
+                            </li>
+                          ))}
+                        </ul>
+                        {item.requirements.moreExceptions > 0 && (
+                          <p>y {item.requirements.moreExceptions} más</p>
+                        )}
+                      </div>
+                    )}
                     {item.errors.map((e, index) => (
                       <div className="qe-bulk-issue" key={index}>
                         <p>{e.message}</p>

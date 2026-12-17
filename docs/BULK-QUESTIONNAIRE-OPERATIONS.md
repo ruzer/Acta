@@ -21,7 +21,7 @@ Los schemas Zod compartidos de `packages/contracts/src/index.ts` son la fuente d
 - `POST /projects/:projectId/questions/bulk/participants/{preview|confirm}`
 - `POST /projects/:projectId/questions/bulk/publish/{preview|confirm}`
 
-Cada cuerpo contiene requestId y preguntas identificadas por id + expectedVersion. Área agrega targetAreaId y sourceAreaId: null significa cambiar toda la selección explícitamente. Participantes agrega projectMemberId + required por persona. No se deducen personas del área. Confirm exige además previewHash obtenido del servidor.
+Cada cuerpo contiene requestId y preguntas identificadas por id + expectedVersion. Área agrega targetAreaId y sourceAreaId: null significa cambiar toda la selección explícitamente. Participantes admite dos formatos homogéneos, sin mezclarlos: `{projectMemberId, required: boolean}` (histórico, intacto) o `{projectMemberId, requirementMode: "QUESTION" | "REQUIRED" | "OPTIONAL"}`. QUESTION copia el valor de la pregunta en altas y conserva el anterior en reactivaciones; REQUIRED y OPTIONAL lo sustituyen al crear o reactivar. Las activas nunca cambian. No se deducen personas del área. Confirm exige además previewHash obtenido del servidor.
 
 Preview no escribe dominio ni auditoría. Devuelve conteos seleccionados/aplicables/ignorados/bloqueados, advertencias, errores por pregunta/campo, dependencias y resultado esperado. Publicación clasifica READY, WARNING, ALREADY_PUBLISHED o BLOCKED; UNCHANGED cubre operaciones que no cambian datos. Las advertencias no bloquean. La confirmación reevalúa el plan completo y compara el hash antes de escribir.
 
@@ -96,3 +96,13 @@ Los tests nuevos cubren área completa/por origen, preservación de campos, aña
 Docker config, construcción desde el repositorio y healthchecks del entorno aislado pasaron. Se comprobaron 254 enlaces relativos sin destinos ausentes. **PENDIENTE remoto:** los checks del PR y de main deben verificarse en GitHub para el commit concreto; los resultados locales no los sustituyen.
 
 La primera ejecución completa detectó una variable de nombre de organización no alineada entre runner y Compose. Se corrigió solo la configuración privada del entorno de prueba. Una repetición sobre la demo ya consumida se detuvo por fixtures antiguos de respuestas; el gate final pasó desde volúmenes TEST vacíos, sin retries automáticos. Estos incidentes no justifican cambiar assertions ni comportamiento productivo.
+
+## Lote por valor de pregunta (7b)
+
+La interfaz preselecciona **Usar el valor de cada pregunta** para todo el lote. **Obligatorias** y **Opcionales** son sustituciones explícitas. El contrato admite modos distintos por persona; la pantalla ofrece una sola elección.
+
+Solo el formato nuevo añade a `counts` los campos `requiredAssignments`, `optionalAssignments` y `differingAssignments`: cuentan todos los pares seleccionados como quedarían, incluidas las activas conservadas. Cada `item.requirements` resume `required`, `optional` y `differing`, con `exceptions` (hasta cinco `{projectMemberId, required}`) y `moreExceptions` («y N más»). No devuelve un plan por pareja. Los resúmenes de preguntas bloqueadas son informativos; el lote completo se rechaza.
+
+La huella nueva incluye modos, valores de pregunta y asignaciones. Confirmar conserva `requestId`, `questions` y `previewHash`; el servidor recalcula bajo el bloqueo del proyecto y responde 409 sin escrituras si cambió. No acepta planes del cliente. El formato histórico conserva su respuesta sin campos nuevos y `bulkResult` conserva su forma para reintentos históricos. Límites: 2000 preguntas, 20 personas, 10000 pares. Actualiza el servidor antes de cargar la interfaz nueva. Sin migración ni conciliación de datos.
+
+Verificación local de 7b (17 dic 2026, datos ficticios, PostgreSQL 18.7): lint, tipos, compilación y Prisma válidos; 1247 unitarias en 105 archivos, más el caso de presentación de excepciones dirigido (16 pruebas dirigidas finales); suite completa de 231 integraciones, lote ampliado 16/16 y competencia nueva 1/1; Chromium 11/11 en bulk, editor-members y simplicity. Incluye valores distintos, sustituciones, reactivaciones/activas, modos por persona, tope de cinco excepciones, mezcla rechazada, límites, permisos, idempotencia, atomicidad y concurrencia. Móvil 390 px, teclado, foco y axe automatizados. No se ejecutó toda la suite de navegador ni se usó lector de pantalla humano o dispositivo físico. La medición de borradores de 7a sigue documentada en REQUIRED-SEMANTICS-DESIGN; no se repitió en 7b.

@@ -182,7 +182,7 @@ for (const count of [50, 300])
       .getByRole("button", { name: "Agregar participantes", exact: true })
       .click();
     await page.getByRole("checkbox", { name: /Participante demo/ }).check();
-    await page.getByLabel("Las nuevas asignaciones serán").selectOption("yes");
+    await page.getByLabel("Las nuevas asignaciones serán").selectOption("REQUIRED");
     await page.getByRole("button", { name: "Revisar lote" }).click();
     // Open the next operation while the assignment's questionnaire reload is pending.
     // Gate only transport completion; the real backend still validates every version.

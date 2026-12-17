@@ -1060,5 +1060,7 @@ Sin entradas por anunciar.
 - Reporte de vulnerabilidades exclusivamente privado. La habilitación de GitHub Private Vulnerability Reporting se registró el 2026-10-01; el cierre local no vuelve a comprobar su disponibilidad. El contacto de moderación permanece pendiente. Esta precisión documental no es una corrección nueva de una vulnerabilidad.
 
 [Unreleased]: https://github.com/ruzer/Acta/compare/v0.12.1...HEAD
+
+- El lote de participantes usa por defecto el valor inicial de cada pregunta, conserva las reactivadas y permite sustituciones explícitas; vista previa con totales y excepciones acotadas. Se mantiene el formato histórico y se rechazan revisiones obsoletas sin cambios parciales (#177).
 [0.12.1]: https://github.com/ruzer/Acta/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/ruzer/Acta/compare/v0.11.0...v0.12.0

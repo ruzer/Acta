@@ -29,7 +29,7 @@ Aplica a: Participante, Administración y Analista.
 
 Cada persona asignada tiene su propio borrador y sus propios envíos. La misma pregunta puede ser obligatoria para una persona y opcional para otra. Si es opcional para ti y la envías sin respuesta, explica el motivo en el comentario. Un borrador no cuenta como envío. Si cambia la asignación mientras respondes y Acta rechaza el envío, revisa la indicación junto a la respuesta. Tu borrador se conserva.
 
-Al asignar por primera vez a una persona, Acta usa el valor inicial de la pregunta. Quien asigna puede ajustar **Participación requerida** para esa persona. Al reactivar se conserva la elección anterior, salvo que la cambies. Cada invitación nueva toma el valor de cada pregunta. Renovar el enlace conserva la asignación.
+Al asignar por primera vez a una persona, Acta usa el valor inicial de la pregunta. Quien asigna puede ajustar **Participación requerida** para esa persona. Al reactivar se conserva la elección anterior, salvo que la cambies. Cada invitación nueva toma el valor de cada pregunta. Renovar el enlace conserva la asignación. En el lote, **Usar el valor de cada pregunta** viene preseleccionado; **Obligatorias** y **Opcionales** sustituyen el valor al crear o reactivar. Las activas conservan su compromiso. Revisa los totales y las excepciones por pregunta.
 
 Responder una pregunta no reemplaza la aportación de otra persona. El equipo revisor consulta las aportaciones disponibles antes de decidir.
 

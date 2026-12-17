@@ -69,3 +69,50 @@ it("area has no priority/order/content fields and confirmation requires server p
       .previewHash,
   ).toHaveLength(64);
 });
+
+it("accepts homogeneous per-person modes but rejects mixtures and ambiguous entries", () => {
+  const mode = { projectMemberId: randomUUID(), requirementMode: "QUESTION" };
+  expect(
+    bulkParticipantsInput.parse({ ...common, participants: [mode] })
+      .participants,
+  ).toEqual([mode]);
+  for (const participants of [
+    [mode, { projectMemberId: randomUUID(), required: true }],
+    [{ ...mode, required: false }],
+    [{ ...mode, requirementMode: "OTHER" }],
+  ])
+    expect(
+      bulkParticipantsInput.safeParse({ ...common, participants }).success,
+    ).toBe(false);
+});
+
+it("mode format retains the 20-person and 10000-pair boundaries", () => {
+  const questions = Array.from({ length: 500 }, () => ({
+    id: randomUUID(),
+    expectedVersion: 0,
+  }));
+  const participants = Array.from({ length: 20 }, () => ({
+    projectMemberId: randomUUID(),
+    requirementMode: "QUESTION",
+  }));
+  expect(
+    bulkParticipantsInput.safeParse({ ...common, questions, participants })
+      .success,
+  ).toBe(true);
+  expect(
+    bulkParticipantsInput.safeParse({
+      ...common,
+      questions: [...questions, { id: randomUUID(), expectedVersion: 0 }],
+      participants,
+    }).success,
+  ).toBe(false);
+  expect(
+    bulkParticipantsInput.safeParse({
+      ...common,
+      participants: [
+        ...participants,
+        { projectMemberId: randomUUID(), requirementMode: "OPTIONAL" },
+      ],
+    }).success,
+  ).toBe(false);
+});

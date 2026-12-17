@@ -82,7 +82,7 @@ test.beforeAll(async ({ browser }) => {
       title: `Consulta ${i}`,
       question: `¿Cómo se atiende la solicitud de ejemplo ${i}?`,
       type: "YES_NO",
-      required: true,
+      required: i !== 303,
       priority: "P2",
       responsibleAreaCode: source.code,
       order: i,
@@ -210,12 +210,28 @@ test("304 questions: area filter → all results → area; group → participant
     .getByRole("button", { name: "Agregar participantes", exact: true })
     .click();
   await page.getByRole("checkbox", { name: /Participante demo/ }).check();
-  await page.getByLabel("Las nuevas asignaciones serán").selectOption("yes");
+  await expect(page.getByLabel("Las nuevas asignaciones serán")).toHaveValue(
+    "QUESTION",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await axe(page);
   await page.getByRole("button", { name: "Revisar lote" }).click();
   await expect(page.getByText(/2 asignaciones nuevas/)).toBeVisible();
-  await page.getByRole("button", { name: "Confirmar 2 preguntas" }).click();
+  await expect(page.getByText(/Quedan obligatorias: 1/)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Revisión del lote" }),
+  ).toBeFocused();
+  await axe(page);
+  await page.getByRole("button", { name: "Confirmar 2 preguntas" }).focus();
+  await page.keyboard.press("Enter");
+
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   data = await structure(page);
+  expect(
+    data.questions.find((q) => q.externalId === "BULK-303")!.assignments[0]!
+      .required,
+  ).toBe(false);
   expect(
     data.questions.filter((q) => q.assignments.some((a) => a.active)),
   ).toHaveLength(2);
