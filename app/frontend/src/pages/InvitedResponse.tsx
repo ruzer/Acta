@@ -54,16 +54,35 @@ export function InvitedResponse() {
   const [selected, setSelected] = useState("");
   const [closed, setClosed] = useState(false);
   const [pendingLink, setPendingLink] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const latest = useRef(0);
+  // Guardar, enviar y volver a la lista pueden dejar varias lecturas en curso.
+  const load = useCallback(
+    async (read: () => Promise<InvitationAccessView>) => {
+      const sequence = ++latest.current;
+      setRefreshing(true);
+      setError("");
+      try {
+        const result = await read();
+        if (sequence === latest.current) setAccess(result);
+      } catch (e) {
+        if (sequence === latest.current)
+          setError(
+            e instanceof Error ? e.message : "No se pudo actualizar tu avance.",
+          );
+      } finally {
+        if (sequence === latest.current) setRefreshing(false);
+      }
+    },
+    [],
+  );
   const reopen = useCallback(() => {
     setPendingLink(false);
     setClosed(false);
     setSelected("");
     setAccess(undefined);
-    setError("");
-    void openInvitation()
-      .then(setAccess)
-      .catch((e: Error) => setError(e.message));
-  }, []);
+    void load(openInvitation);
+  }, [load]);
   useEffect(() => {
     function changed() {
       if (!captureInvitationFragment()) return;
@@ -74,21 +93,10 @@ export function InvitedResponse() {
     return () => window.removeEventListener("hashchange", changed);
   }, [access, closed, reopen]);
   useEffect(() => {
-    let active = true;
-    void openInvitation()
-      .then((v) => {
-        if (active) setAccess(v);
-      })
-      .catch((e: Error) => {
-        if (active) setError(e.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-  async function refresh() {
-    const v = await client.request("invitationAccess");
-    setAccess(v);
+    void load(openInvitation);
+  }, [load]);
+  function refresh() {
+    void load(() => client.request("invitationAccess"));
   }
   return (
     <div className="invitation-shell acta-participant">
@@ -174,12 +182,14 @@ export function InvitedResponse() {
                 total={access.work.sections.flatMap((s) => s.questions).length}
                 onBack={() => {
                   setSelected("");
-                  void refresh().catch((e: Error) => setError(e.message));
+                  refresh();
                 }}
-                onChange={() => {
-                  void refresh().catch((e: Error) => setError(e.message));
-                }}
+                onChange={refresh}
               />
+            ) : refreshing ? (
+              <p role="status">Actualizando tu avance…</p>
+            ) : error ? (
+              <Button onClick={refresh}>Reintentar</Button>
             ) : (
               <InvitationHome
                 access={access}

@@ -85,7 +85,9 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
             <li>
               Cuando termines, pulsa <strong>Enviar respuesta</strong>. Busca el
               aviso <strong>Respuesta enviada</strong>; Acta puede abrir la
-              siguiente pregunta. Cada una se envía por separado.
+              siguiente pregunta. Cada una se envía por separado. Si aparece{" "}
+              <strong>Actualizando tu avance…</strong>, espera a que Acta
+              compruebe qué preguntas quedan pendientes.
             </li>
             <li>
               En <strong>Mi trabajo</strong>, pulsa{" "}

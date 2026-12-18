@@ -389,6 +389,9 @@ test("V-20/21/22 · Invitación externa: carta con la organización primero, vig
   await guest.goto(cases.invitation.url);
   for (let n = 0; n < 3; n++) {
     await guest.getByRole("button", { name: /^(Comenzar|Continuar)/ }).click();
+    await expect(
+      guest.locator(".invitation-question .participant-overline"),
+    ).toHaveText(`Pregunta ${n + 1} de 3`);
     await expect(guest.locator("main h1")).toContainText(
       "¿Cómo debe atenderse",
     );
@@ -467,4 +470,50 @@ test("Tema oscuro del participante: el contraste sigue sin violaciones automáti
   await go(page, `/projects/${cases.project.id}/work`);
   await checkedPage(page, folder, "V-15-oscuro", 1440);
   await context.close();
+});
+
+test("Invitación externa: Continuar espera el avance actualizado después de enviar", async ({
+  page,
+  baseURL,
+}) => {
+  const { invitation } = await seedParticipantCases(baseURL!);
+  await page.goto(invitation.url);
+  await page.getByRole("button", { name: "Comenzar" }).click();
+  const position = page.locator(".invitation-question .participant-overline");
+  await expect(position).toHaveText("Pregunta 1 de 3");
+  const answer = page.getByLabel("Tu respuesta", { exact: true });
+  await answer.fill("Respuesta ficticia de la primera pregunta.");
+  await page
+    .getByRole("button", { name: "Enviar respuesta", exact: true })
+    .click();
+
+  const release = Promise.withResolvers<void>();
+  await page.route("**/api/v1/invitations/access", async (route) => {
+    await release.promise;
+    await route.continue();
+  });
+  try {
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Confirmar envío" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Respuesta enviada" }),
+    ).toBeVisible();
+    const refresh = page.waitForRequest("**/api/v1/invitations/access");
+    await page.getByRole("button", { name: /Todas las preguntas/ }).click();
+    await refresh;
+    await expect(
+      page.getByRole("status").filter({ hasText: "Actualizando tu avance…" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^(Comenzar|Continuar)/ }),
+    ).toHaveCount(0);
+  } finally {
+    release.resolve();
+  }
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(position).toHaveText("Pregunta 2 de 3");
+  await expect(answer).toBeEditable();
+  await expect(answer).toHaveValue("");
 });
