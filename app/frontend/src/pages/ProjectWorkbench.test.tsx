@@ -80,15 +80,9 @@ it.each(["ADMIN", "ANALYST"] as const)(
     expect(
       screen.getByRole("link", { name: "Importar cuestionario" }),
     ).toHaveAttribute("href", "/projects/project-a/import");
-    if (role === "ADMIN") {
-      expect(screen.getByRole("link", { name: "Miembros" })).toHaveAttribute(
-        "href",
-        "/projects/project-a/members",
-      );
-    } else
-      expect(
-        screen.queryByRole("link", { name: "Miembros" }),
-      ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Equipo y accesos" }),
+    ).toHaveAttribute("href", "/projects/project-a/members");
   },
 );
 
@@ -120,7 +114,7 @@ it("VIEWER conserva consulta y exportación sin acceso al workbench de analistas
     "Cuestionario",
     "Decisiones",
     "Invitaciones",
-    "Miembros",
+    "Equipo y accesos",
     "Importar cuestionario",
     "Trazabilidad",
     "Bitácora",

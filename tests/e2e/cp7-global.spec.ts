@@ -107,7 +107,7 @@ test("V-27 · heredadas: una sola h1 propia de la página, con la misma voz y es
       id: "members",
       role: "admin",
       path: `/projects/${project.id}/members`,
-      heading: /^Miembros del proyecto$/,
+      heading: /^Equipo y accesos · .+$/,
     },
     {
       id: "import",
@@ -168,7 +168,7 @@ test("V-27 · heredadas: una sola h1 propia de la página, con la misma voz y es
       expect(h1.text, `${item.id}: título propio de la página`).toMatch(
         item.heading,
       );
-      // UX-02: the project name belongs to the shell, never to the heading.
+      // El título identifica la pantalla, incluso cuando incluye el proyecto.
       expect(h1.text).not.toBe(project.name);
       expect(h1.family, `${item.id}: voz de interfaz`).toContain("Plex Sans");
       expect(h1.size, `${item.id}: escala del título`).toBeGreaterThanOrEqual(

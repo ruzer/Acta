@@ -1,5 +1,7 @@
 import {
   useId,
+  useImperativeHandle,
+  type Ref,
   useLayoutEffect,
   useRef,
   useState,
@@ -36,6 +38,7 @@ type Confirmation = { access: Access; summary: string; reasons: string[] };
 const empty: Selection = { userId: "", role: "", areaId: null, active: true };
 
 export function MemberAccessForm({
+  editRef,
   projectId,
   members,
   users,
@@ -45,6 +48,7 @@ export function MemberAccessForm({
   showUsernames = false,
   searchAccounts = false,
 }: {
+  editRef?: Ref<(member: MemberView) => void>;
   projectId: string;
   members: MemberView[];
   users?: Account[];
@@ -52,7 +56,7 @@ export function MemberAccessForm({
   showUsernames?: boolean;
   searchAccounts?: boolean;
   areas: Area[];
-  onDone: () => void;
+  onDone: (updated: MemberView) => void;
 }) {
   const [candidate, setCandidate] = useState<MemberCandidate>();
   const [selection, setSelection] = useState<Selection>(empty);
@@ -188,6 +192,14 @@ export function MemberAccessForm({
     setError("");
     setSuccess(false);
   }
+  useImperativeHandle(editRef, () => (row) => {
+    void choose(row.userId, {
+      id: row.userId,
+      displayName: row.displayName,
+      username: row.username,
+      alreadyMember: true,
+    });
+  });
   function update<K extends keyof Selection>(key: K, value: Selection[K]) {
     setSelection((old) => ({ ...old, [key]: value }));
     setErrors((old) => ({ ...old, [key]: "" }));
@@ -209,7 +221,7 @@ export function MemberAccessForm({
       }));
       setSuccess(true);
       setConfirmation(null);
-      onDone();
+      onDone(updated);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -299,6 +311,7 @@ export function MemberAccessForm({
           onChoose={(person) => void choose(person.id, person)}
         />
       )}
+      {searchAccounts && <h3>Acceso al proyecto</h3>}
       <form onSubmit={submit} noValidate>
         {candidate && member && (
           <p role="status">

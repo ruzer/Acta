@@ -1,10 +1,10 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   memberCandidatesQuery,
   type MemberCandidate,
 } from "@requirements/contracts";
 import { api, ApiFailure } from "../api";
-import { Alert, Button, Checkbox, Input } from "../ui";
+import { Button, Checkbox, Input } from "../ui";
 
 function message(status: number) {
   switch (status) {
@@ -45,20 +45,28 @@ export function MemberCandidateSearch({
   const [searched, setSearched] = useState(false);
   const [invalid, setInvalid] = useState("");
   const [failure, setFailure] = useState<number>();
+  const [pause, setPause] = useState(0);
+  useEffect(() => {
+    if (!pause) return;
+    const timer = window.setTimeout(() => setPause(0), pause * 1000);
+    return () => window.clearTimeout(timer);
+  }, [pause]);
+  const statusId = useId();
+  const waiting = pause > 0 && { reason: message(429), describedBy: statusId };
   const status = useRef<HTMLParagraphElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   function reset() {
     sequence.current++;
     setItems([]);
     setCursor(undefined);
-    setFailure(undefined);
+    if (!pause) setFailure(undefined);
     setInvalid("");
     setLoading(false);
     setSearched(false);
   }
 
   async function search(next?: string) {
-    if (loading) return;
+    if (loading || pause) return;
     if (!next) reset();
     const parsed = memberCandidatesQuery.safeParse({
       q: term,
@@ -98,6 +106,13 @@ export function MemberCandidateSearch({
     } catch (e) {
       if (request !== sequence.current) return;
       const code = e instanceof ApiFailure ? e.status : 0;
+      if (
+        code === 429 &&
+        e instanceof ApiFailure &&
+        e.retryAfter &&
+        e.retryAfter > 0
+      )
+        setPause(e.retryAfter);
       if (code >= 400 && code < 500 && code !== 429) reset();
       if (code === 400) setInvalid(message(code));
       else setFailure(code);
@@ -108,10 +123,6 @@ export function MemberCandidateSearch({
   const label = "Buscar por nombre o usuario";
   return (
     <section aria-label="Incorporar una cuenta existente">
-      <Alert>
-        Busca una cuenta existente para darle acceso a este proyecto. Para crear
-        una cuenta nueva, solicita apoyo a la administración de la institución.
-      </Alert>
       <form
         role="search"
         aria-label={label}
@@ -141,7 +152,9 @@ export function MemberCandidateSearch({
           }}
         />
         <div className="actions">
-          <Button type="submit">Buscar</Button>
+          <Button type="submit" unavailable={waiting}>
+            Buscar
+          </Button>
           {term && (
             <Button
               tone="secondary"
@@ -157,6 +170,7 @@ export function MemberCandidateSearch({
         </div>
       </form>
       <p
+        id={statusId}
         ref={status}
         tabIndex={-1}
         role="status"
@@ -180,7 +194,11 @@ export function MemberCandidateSearch({
       </p>
       {failure !== undefined &&
         (!failure || failure >= 500 || failure === 429) && (
-          <Button tone="secondary" onClick={() => void search(cursor)}>
+          <Button
+            tone="secondary"
+            unavailable={waiting}
+            onClick={() => void search(cursor)}
+          >
             Reintentar
           </Button>
         )}
@@ -213,6 +231,7 @@ export function MemberCandidateSearch({
       {cursor && (
         <Button
           aria-busy={loading}
+          unavailable={waiting}
           ref={more}
           tone="secondary"
           onClick={() => void search(cursor)}

@@ -296,9 +296,13 @@ test("cambios sin guardar se conservan al cancelar navegación y miembros funcio
     .locator("summary:visible")
     .filter({ hasText: /^Más herramientas$/ })
     .click();
-  await page.getByRole("link", { name: "Miembros", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Equipo y accesos", exact: true })
+    .click();
   await expect(
-    page.getByRole("heading", { name: "Miembros del proyecto" }),
+    page.getByRole("heading", {
+      name: "Equipo y accesos · Proyecto demostración",
+    }),
   ).toBeVisible();
   await accessible(page);
   await page.getByRole("link", { name: "← Cuestionario" }).click();

@@ -152,6 +152,7 @@ test("Candidatos: alta 501 con respuesta completa, sin duplicar, y edición del 
       );
       await save.click();
       const response = await saved;
+      await expect(save).toBeFocused();
       expect(response.status()).toBe(201);
       const member: MemberView = await response.json();
       expect(member).toEqual({
@@ -188,6 +189,12 @@ test("Candidatos: alta 501 con respuesta completa, sin duplicar, y edición del 
             .getByRole("table")
             .getByText(target.displayName, { exact: true }),
         ).toHaveCount(1);
+        const edit = actor.getByRole("button", { name: /Editar acceso de/ });
+        await edit.focus();
+        await edit.press("Enter");
+        await expect(
+          actor.getByLabel("Usuario", { exact: true }),
+        ).toBeFocused();
         await expect(role).toHaveValue("VIEWER");
       }
     }
@@ -201,6 +208,7 @@ test("Candidatos: alta 501 con respuesta completa, sin duplicar, y edición del 
     await search.press("Enter");
     await expect(status).toContainText("No encontramos cuentas");
     for (const [code, text] of [
+      [404, "No se encontró el proyecto"],
       [403, "No tienes permiso"],
       [429, "Espera un minuto"],
       [500, "No se pudo cargar"],

@@ -30,7 +30,7 @@ test("Primeros pasos usa el proyecto real y Ayuda muestra solo las guías del pe
     steps.getByRole("link", { name: "Importar cuestionario", exact: true }),
   ).toHaveAttribute("href", `/projects/${project.id}/import`);
   await expect(
-    steps.getByRole("link", { name: "Miembros", exact: true }),
+    steps.getByRole("link", { name: "Equipo y accesos", exact: true }),
   ).toHaveAttribute("href", `/projects/${project.id}/members`);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 950 });

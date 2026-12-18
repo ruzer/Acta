@@ -329,6 +329,16 @@ it("la ayuda de accesos explica la precarga, los cambios y la confirmación prop
     const text = compact(read(path));
     expect(text, path).toContain("Sin cambios");
     for (const label of [
+      "Equipo y accesos",
+      "Equipo con cuenta",
+      "Invitaciones por enlace",
+      "Gestionar invitaciones",
+      "Agregar persona existente",
+      "Crear cuenta",
+      "Editar acceso",
+      "cuenta institucional",
+      "administración institucional",
+      "Cambiar su rol en Aurora conserva su acceso a Horizonte",
       "Ver más",
       "Buscar",
       "Quitar búsqueda",

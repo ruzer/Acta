@@ -100,7 +100,7 @@ export function ProjectToolsMenu({
       </summary>
       <nav aria-label="Otras herramientas del proyecto">
         {canManage && <Link to={path}>Preguntas publicadas</Link>}
-        {role === "ADMIN" && <Link to={`${path}/members`}>Miembros</Link>}
+        {canManage && <Link to={`${path}/members`}>Equipo y accesos</Link>}
         {canManage && (
           <>
             <Link to={`${path}/traceability`}>Trazabilidad</Link>

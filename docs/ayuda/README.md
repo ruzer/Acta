@@ -3,7 +3,10 @@
 Referencia de código: Acta v0.12.1,
 `19d486536de6dac8f0c44f8fe5fdfcb4caf11a9e`, revisión documental del 2026-11-27.
 
-Incluye la conservación del acceso de Miembros, los controles con motivo,
+Desde esa versión, [Equipo y accesos](../PROJECT-ADMINISTRATION.md#actualizar-el-acceso-al-proyecto)
+separa las cuentas del proyecto de las invitaciones por enlace.
+
+La ayuda incluye la conservación de los accesos, los controles con motivo,
 el cambio de tema dentro de Editar y el panel superpuesto de preguntas.
 Conserva el formulario del participante, fechas y horas de la organización,
 Atención, filtros con memoria, revisión seguida y movimiento sutil, además

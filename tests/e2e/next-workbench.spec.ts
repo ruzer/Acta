@@ -466,8 +466,8 @@ for (const username of ["admin", "analyst", "viewer", "stakeholder"] as const) {
         .filter({ hasText: /^Más herramientas$/ })
         .click();
       await expect(
-        page.getByRole("link", { name: "Miembros", exact: true }),
-      ).toHaveCount(username === "admin" ? 1 : 0);
+        page.getByRole("link", { name: "Equipo y accesos", exact: true }),
+      ).toHaveCount(1);
       await expect(
         page
           .getByRole("article", { name: "Aclaraciones", exact: true })

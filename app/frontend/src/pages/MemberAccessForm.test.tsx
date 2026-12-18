@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { Members } from "./Administration";
+import { TeamAccess } from "./TeamAccess";
 import { MemberAccessForm } from "./MemberAccessForm";
 import type { MemberView } from "@requirements/contracts";
 import {
@@ -33,6 +33,10 @@ afterEach(() => {
 });
 it("precarga el rol, área y estado vigentes al elegir un miembro", async () => {
   vi.spyOn(apiModule, "api").mockImplementation((async (key: string) => {
+    if (key === "projects")
+      return [
+        { id: "project", name: "Aurora", role: "ADMIN", lifecycle: "ACTIVE" },
+      ];
     if (key === "membersPage")
       return {
         total: 1,
@@ -68,7 +72,10 @@ it("precarga el rol, área y estado vigentes al elegir un miembro", async () => 
     >
       <MemoryRouter initialEntries={["/projects/project/members"]}>
         <Routes>
-          <Route path="/projects/:projectId/members" element={<Members />} />
+          <Route
+            path="/projects/:projectId/members"
+            element={<TeamAccess organizationAdmin={false} />}
+          />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

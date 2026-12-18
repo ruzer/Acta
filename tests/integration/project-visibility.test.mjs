@@ -233,6 +233,7 @@ test("listing a project opens none of its content: questionnaire, decisions, his
   for (const path of [
     "questionnaire",
     "questionnaire/members/page",
+    "invitations",
     "decisions",
     "history",
     "dashboard",
@@ -404,6 +405,99 @@ test("project administration can manage members without reading the institutiona
       })
     ).role,
     "VIEWER",
+  );
+});
+
+test("Equipo con cuenta: la administración institucional gestiona sin unirse ni duplicar la identidad", async () => {
+  const project = await ok("/projects", {
+    externalId: "TEAM-ONLY",
+    name: "Aurora",
+    description: "",
+  });
+  const base = `/projects/${project.id}`;
+  const path = base + "/members";
+  const session = admin2;
+  const people = await ok(
+    base + "/member-candidates?q=analyst&match=username-exact",
+    undefined,
+    session,
+    "GET",
+  );
+  assert.deepEqual(
+    people.items.map((person) => person.id),
+    [analyst.user.id],
+  );
+  const body = {
+    userId: analyst.user.id,
+    role: "VIEWER",
+    areaId: null,
+    active: true,
+  };
+  const first = await ok(path, body, session);
+  const again = await ok(path, body, session);
+  assert.equal(first.id, again.id);
+  const page = await ok(
+    path + "/page?userId=" + body.userId,
+    undefined,
+    session,
+    "GET",
+  );
+  assert.equal(page.total, 1);
+  assert.deepEqual(page.items, [first]);
+  const other = await ok(
+    `/projects/${shared.id}/members/page?userId=${body.userId}`,
+    undefined,
+    session,
+    "GET",
+  );
+  assert.equal(other.items[0].role, "ANALYST");
+  for (const part of [
+    "questionnaire",
+    "invitations",
+    "decisions",
+    "participation",
+  ]) {
+    assert.equal(
+      (await request(base + "/" + part, { session })).status,
+      404,
+      part,
+    );
+  }
+  for (const [actor, status] of [
+    [analyst, 403],
+    [viewer, 404],
+  ]) {
+    for (const suffix of ["/members/page", "/member-candidates?q=ana"]) {
+      assert.equal(
+        (await request(base + suffix, { session: actor })).status,
+        status,
+        suffix,
+      );
+    }
+  }
+  for (const [data, status] of [
+    [{ ...body, role: "STAKEHOLDER" }, 400],
+    [{ ...body, userId: otherAdmin.user.id }, 404],
+  ]) {
+    assert.equal(
+      (await request(path, { session, method: "POST", body: data })).status,
+      status,
+    );
+  }
+  const events = await db.auditEvent.findMany({
+    where: {
+      projectId: project.id,
+      objectId: first.id,
+      actorId: session.user.id,
+      action: "PROJECT_MEMBER_CHANGED",
+    },
+  });
+  assert.equal(events.length, 2);
+  assert.ok(
+    events.every(
+      (event) =>
+        event.after.role === "VIEWER" && event.after.userId === body.userId,
+    ),
   );
 });
 

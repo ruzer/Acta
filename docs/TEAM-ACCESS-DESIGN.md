@@ -1,23 +1,29 @@
 # Equipo y accesos
 
-**Propuesta sin aprobar.** Diseño de [#172](https://github.com/ruzer/Acta/issues/172), contrastado con main `82fb2e624e025f51a6a74e156b2855e02a5fc9aa`. Solo documentación; no habilita pantallas, permisos ni contratos.
+**Decisiones 1–4 aprobadas el 18 de diciembre de 2026** para [#172](https://github.com/ruzer/Acta/issues/172). La decisión 2 tiene un caso pendiente. No se modifican permisos, contratos, dependencias ni migraciones.
 
-## Decisiones solicitadas
+## Estado de las decisiones
 
-1. Adoptar «Equipo y accesos» con dos apartados: «Equipo con cuenta» e «Invitaciones por enlace», conservando autorizaciones independientes.
-2. Mostrar siempre el nombre del proyecto en el encabezado, desde proyecto y Administración, también tras recargar o abrir un enlace directo.
-3. Reutilizar búsqueda mínima, paginación y edición existentes; separar «Agregar persona existente» de «Crear cuenta», disponible solo para administración institucional.
-4. Mantener la gestión de invitaciones en su recorrido actual y enlazarla desde el nuevo apartado únicamente cuando el rol lo permite. No trasladar sus operaciones ni adoptar por anticipado #173.
-
-Estas decisiones necesitan aprobación antes de implementar. No se redefine ningún rol ni se propone migración, dependencia o contrato nuevo.
+1. **Implementada.** Equipo con cuenta e Invitaciones por enlace tienen permisos independientes.
+2. **Parcial.** El encabezado conserva el nombre desde las dos entradas, al recargar y por enlace directo para los proyectos que devuelven las lecturas autorizadas. Falta resolver el caso fuera del listado institucional.
+3. **Implementada.** Se reutilizan búsqueda mínima, verificación por cuenta, lista paginada y edición. Crear cuenta abre el formulario institucional existente.
+4. **Implementada.** El enlace lleva a la gestión de invitaciones existente. No se implementó #173.
 
 ## Entregado y pendiente
 
 El issue se dividió: #174 resolvió la edición con valores vigentes; #207 entregó directorio y miembros paginados, #208 la búsqueda mínima (#175) y #209 los miembros del editor (#176). El [diseño del directorio](MEMBER-DIRECTORY-DESIGN.md) conserva los contratos y sus límites. No repetir esas implementaciones ni presentar sus antiguos defectos como comportamiento actual.
 
-La base conserva `Members` en `app/frontend/src/pages/Administration.tsx`: desde Administración obtiene el proyecto y titula «Miembros de …»; desde proyecto usa «Miembros del proyecto». La explicación de que pertenecer no asigna preguntas ya existe. Queda reorganizar conceptos, navegación y título consistente. Las comprobaciones de esta propuesta son lectura de código, no pruebas funcionales de una pantalla nueva.
+Se conserva `/projects/:projectId/members`. La pantalla `TeamAccess.tsx` usa los proyectos propios de la sesión. Administración sigue usando `users/page`. El equipo usa `members/page`, la búsqueda mínima y `MemberAccessForm`, sin descargar el directorio institucional.
 
-## Recorrido propuesto
+## Nombre del proyecto fuera del listado
+
+`AdministrationService.projects` devuelve los proyectos con membresía activa. `organizationProjects` limita la consulta a 500 proyectos sin cursor ni filtro por identificador. Si quien administra la institución no pertenece al proyecto y este queda fuera de esa lista, ni la página de miembros ni los candidatos devuelven su nombre. Se muestra un error con Reintentar. El límite afecta a proyectos, no al número de personas que se pueden buscar.
+
+**Contrato propuesto, pendiente de aprobación.** Añadir `GET /api/v1/administration/projects/:projectId` con identificador UUID y sin parámetros de consulta. Solo una cuenta activa de administración institucional de la misma institución. Respuesta 200 estricta con `id` (UUID), `name` (texto) y `lifecycle` (`ACTIVE` o `ARCHIVED`). Sin contenido ni personas. Devolver 400 para identificador inválido, 401 para sesión ausente, vencida o invitación por enlace, 403 para cuenta sin administración institucional y 404 para proyecto ajeno o inexistente.
+
+Publicar primero el servidor. Mantener sin cambios los listados y clientes actuales, sin migración. Consultar esa ruta solo ante la ausencia del proyecto en ambos listados autorizados. El permiso de invitaciones seguirá dependiendo exclusivamente del rol activo del proyecto. Probar el contrato y los errores, un proyecto 501 desde enlace y recarga, el modo de consulta de archivados, la ausencia de lecturas de contenido e invitaciones y que no se agreguen consultas para los proyectos ya visibles.
+
+## Recorrido
 
 Desde Mis proyectos, abrir el proyecto y elegir «Equipo y accesos». Desde Administración → Proyectos, la acción homónima abre el mismo equipo, con retorno a Administración. Mantener las rutas existentes para enlaces guardados. Encabezado: «Equipo y accesos · Proyecto Aurora» (ejemplo ficticio), seguido por los dos apartados y explicación de su alcance. Resolver el nombre con datos ya autorizados de cada recorrido; no depender únicamente del estado de navegación. Si la carga falla, mostrar error y Reintentar; no inventar un nombre ni solicitar contenido del cuestionario para una administración que no pertenece al proyecto. Si las lecturas disponibles no bastan, presentar antes una decisión específica de contrato.
 
@@ -83,10 +89,10 @@ El segundo apartado explica: «Acceso por enlace a preguntas concretas, sin cuen
 
 Riesgos principales: exponer invitaciones a quien solo administra membresías, perder contexto al recargar, anunciar como completo un listado parcial y divergir de pantallas personalizadas por forks. Favorecer componentes nuevos e integración mínima; cualquier cambio de navegación compartida deberá revisarse por su impacto. No prometer capacidad o accesibilidad aún no medidas.
 
-## Validación futura y ayuda
+## Validación y ayuda
 
 Antes de cerrar #172, reproducir con ADMIN sin administración institucional y cuenta externa al proyecto. Integración: misma institución permitida; otra institución, proyecto ajeno y roles no autorizados rechazados; identidad única, roles independientes, repetición sin duplicados, bitácora y validaciones conservadas. Regresión específica de administración institucional sin membresía: gestiona equipo pero no contenido ni invitaciones.
 
 E2E: ambos puntos de entrada, enlace directo y recarga con nombre; buscar → seleccionar → incorporar → comprobar fila → editar con valores vigentes; inactivo, archivado, asignaciones activas, errores diferenciados y más de 500 miembros. Invitaciones separadas para ADMIN/ANALYST; ausencia para roles sin permiso. Probar teclado, foco al cargar y guardar, anuncios de estado, etiquetas, axe y móvil; realizar lectura con lector de pantalla humano antes de declararla verificada.
 
-Actualizar en el PR de implementación [Administración de proyectos](PROJECT-ADMINISTRATION.md), `docs/ayuda/`, `app/frontend/src/pages/Help.tsx` y pruebas de ayuda y navegación. Explicar cuenta institucional, rol por proyecto, administración institucional e invitación por enlace con ejemplos ficticios. Este PR solo deja la propuesta: no cambia la ayuda de funciones disponibles.
+La implementación actualiza [Administración de proyectos](PROJECT-ADMINISTRATION.md), `docs/ayuda/`, `app/frontend/src/pages/Help.tsx` y pruebas de ayuda y navegación. Se usan ejemplos ficticios para distinguir cuenta institucional, rol por proyecto, administración institucional e invitación por enlace.

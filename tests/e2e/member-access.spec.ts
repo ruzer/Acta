@@ -60,7 +60,7 @@ test("Miembros conserva valores vigentes y confirma el ascenso sin conceder dire
     await ana.goto(`/projects/${project.id}/members`);
     await expect(
       ana.getByText(
-        "Busca una cuenta existente para darle acceso a este proyecto. Para crear una cuenta nueva, solicita apoyo a la administración de la institución.",
+        "Para crear una cuenta nueva, solicita apoyo a la administración de la institución.",
       ),
     ).toBeVisible();
     const user = ana.getByLabel("Usuario", { exact: true });
@@ -136,6 +136,32 @@ test("Miembros conserva valores vigentes y confirma el ascenso sin conceder dire
     expect(updated.role).toBe("ADMIN");
     expect(updated.areaId).toBe(area.id);
     expect(updated.active).toBe(true);
+
+    // Al perder la administración del proyecto se pierde también la lectura del equipo.
+    await ana
+      .getByRole("button", { name: /Editar acceso de Ana de prueba/ })
+      .click();
+    await expect(user).toHaveValue(people[0].id);
+    await ana.getByLabel("Rol", { exact: true }).selectOption("ANALYST");
+    await save.click();
+    await expect(dialog).toContainText(
+      "Estás quitando tu propio acceso de administración",
+    );
+    await expect(dialog).not.toContainText(
+      "Eres la única administración activa",
+    );
+    let teamReads = 0;
+    ana.on("request", (r) => {
+      if (new URL(r.url()).pathname.endsWith("/members/page")) teamReads++;
+    });
+    await dialog.getByRole("button", { name: /Confirmar/ }).click();
+    await expect(
+      ana.getByRole("heading", { name: "Equipo con cuenta" }),
+    ).toHaveCount(0);
+    await expect(
+      ana.getByRole("link", { name: "Gestionar invitaciones" }),
+    ).toBeVisible();
+    expect(teamReads).toBe(0);
   } finally {
     await context.close();
   }

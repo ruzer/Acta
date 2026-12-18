@@ -22,9 +22,9 @@ Todo acceso al contenido de un proyecto exige **acceso activo** a él; la admini
 ## Qué se cambia
 
 - **Mis proyectos**: los proyectos donde tengo acceso. Sin cambios.
-- **Administración → Proyectos**: todos los proyectos de la institución, con estado (activo o archivado), quién los administra («Sin administrador activo» cuando no hay ninguno), el rol propio o «Sin acceso» y las acciones **Miembros** y, solo si participo, **Abrir**. Es solo metadatos: `GET /administration/projects` (solo administración de la institución) no devuelve contenido.
-- **Unirse es explícito**: para trabajar en un proyecto ajeno, la administración se agrega como miembro en «Miembros»; queda en la bitácora (`PROJECT_MEMBER_CHANGED`). Ver el proyecto en la lista no concede nada.
-- La página de miembros muestra el nombre del proyecto aunque la administración no pertenezca a él.
+- **Administración → Proyectos**: hasta 500 proyectos de la institución, con estado (activo o archivado), quién los administra («Sin administrador activo» cuando no hay ninguno), el rol propio o «Sin acceso» y las acciones **Equipo y accesos** y, solo si participo, **Abrir**. Es solo metadatos: `GET /administration/projects` (solo administración de la institución) no devuelve contenido.
+- **Unirse es explícito**: para trabajar en un proyecto ajeno, la administración se agrega como miembro en «Equipo y accesos»; queda en la bitácora (`PROJECT_MEMBER_CHANGED`). Ver el proyecto en la lista no concede nada.
+- El título muestra el nombre al abrir un enlace guardado o recargar. Si no perteneces al proyecto y este queda fuera de los 500 del listado institucional, Acta no puede recuperar su nombre. Verás un aviso y **Reintentar**. [Límite y propuesta](TEAM-ACCESS-DESIGN.md#nombre-del-proyecto-fuera-del-listado).
 
 ## ¿Hace falta SUPERADMIN? No
 
@@ -35,7 +35,7 @@ Todo acceso al contenido de un proyecto exige **acceso activo** a él; la admini
 
 ## Casos límite
 
-- **Proyecto creado por otra administración**: aparece en la lista; se pueden ver los accesos al proyecto y agregar miembros.
+- **Proyecto creado por otra administración**: si aparece en la lista; se pueden ver los accesos al proyecto y agregar miembros.
 - **Sin administrador activo** (por ejemplo, la cuenta se desactivó): se marca en la lista y la administración le asigna uno. Desactivar una cuenta no reescribe accesos a proyectos.
 - **Archivado**: se lista; no admite cambios de acceso al proyecto.
 - **Cuentas desactivadas**: no cuentan como administradoras ni como miembros activos.
@@ -67,13 +67,19 @@ Atención anuncia los envíos nuevos desde la visita anterior; cuenta cada enví
 
 ## Actualizar el acceso al proyecto
 
-Si administras solo el proyecto, usa **Buscar por nombre o usuario** para incorporar una cuenta existente. Escribe al menos 3 caracteres y pulsa **Buscar** o Intro. Los acentos cuentan. Marca **Usuario exacto** para buscar un usuario completo. Aparecen hasta 20 personas por vez. Con **Ver más** puedes seguir. Si alcanzas el límite, espera un minuto antes de volver a buscar.
+Abre **Más herramientas** → **Equipo y accesos** dentro del proyecto. Si administras la institución, también puedes entrar por **Administración** → **Proyectos** → **Equipo y accesos**. Comprueba el nombre del proyecto en el título.
+
+En **Equipo con cuenta**, una cuenta institucional sirve para distintos proyectos. Ana puede responder en Aurora y analizar en Horizonte. Cambiar su rol en Aurora conserva su acceso a Horizonte. Solo la administración institucional puede usar **Crear cuenta**. Si falta una cuenta, pídele que la cree.
+
+En **Invitaciones por enlace**, pulsa **Gestionar invitaciones** para dar acceso a preguntas concretas sin cuenta ordinaria ni contraseña. Este apartado solo aparece si administras o analizas el proyecto. La administración institucional por sí sola no da acceso a las invitaciones, respuestas, evidencias ni decisiones.
+
+En **Agregar persona existente**, usa **Buscar por nombre o usuario** para incorporar una cuenta existente. Escribe al menos 3 caracteres y pulsa **Buscar** o Intro. Los acentos cuentan. Marca **Usuario exacto** para buscar un usuario completo. Aparecen hasta 20 personas por vez. Con **Ver más** puedes seguir. Si alcanzas el límite, espera un minuto antes de volver a buscar.
 
 Compara nombre y usuario antes de pulsar **Elegir**. **Ya está en el proyecto** indica que hay un registro. Al elegirlo, Acta comprueba si **Ya tiene acceso** o si tiene el **Acceso desactivado**. Solo marca el acceso como activo si corresponde. Si la persona aún no tiene cuenta, pide apoyo a la administración de la institución.
 
-En **Miembros**, el formulario **Asignar o actualizar acceso al proyecto** conserva el orden Usuario, Rol, Área y Acceso al proyecto activo.
+Para cambiar un acceso sin volver a buscar, pulsa **Editar acceso** en la fila de la persona.
 
-1. Elige la cuenta. Si ya pertenece al proyecto, se cargan su rol, área y estado actuales, incluso si su acceso está inactivo. En el directorio institucional aparece «ya está en el proyecto» junto al nombre.
+1. Elige la cuenta. Si ya pertenece al proyecto, se cargan su rol, área y estado actuales, incluso si su acceso está inactivo.
 2. Cambia solo lo necesario. El resumen muestra las diferencias; **Sin cambios** indica que el botón no enviará una operación. Para agregar una cuenta, **Selecciona un rol** exige una elección explícita; nunca se asigna Administración por omisión.
 3. Pulsa **Guardar acceso al proyecto**. Los ascensos a Administración, quitar un área existente y desactivar el acceso abren **Confirmar cambio de acceso**. **Cancelar**, **Cerrar** o Escape vuelven al formulario sin guardar y devuelven el foco al botón.
 4. Si quitas tu propia Administración o desactivas tu acceso, aparece «Estás quitando tu propio acceso de administración». Acta comprueba la lista completa, aunque hayas buscado un nombre. Si nadie más tiene Administración activa, aparece además «Eres la única administración activa de este proyecto; después solo la administración de la institución podrá devolverla». Revisa esa consecuencia antes de confirmar. Si la comprobación falla, vuelve a pulsar **Guardar acceso al proyecto** cuando recuperes la conexión.
@@ -85,7 +91,7 @@ Estos avisos ayudan a decidir; no agregan una prohibición de retirar al último
 
 Cuando hay más de 500 cuentas o miembros, **Mostrando 500 de 620** indica cuántas personas ves y cuántas coinciden en total. Pulsa **Ver más** para ampliar la lista. También puedes escribir parte del nombre o del usuario y pulsar **Buscar**. Los acentos cuentan. **Quitar búsqueda** vuelve a la lista sin filtro. Si falla la carga, pulsa **Reintentar**.
 
-En **Miembros**, la búsqueda de la tabla recorre los accesos del proyecto. Si administras la institución, puedes buscar también en el formulario para elegir una cuenta. Aunque la persona no esté en la página visible, Acta comprueba su acceso antes de ofrecer agregarla.
+En **Equipo con cuenta**, la búsqueda de la tabla recorre los accesos del proyecto. La búsqueda de **Agregar persona existente** encuentra cuentas activas de la institución. Aunque la persona no esté en la página visible, Acta comprueba su acceso antes de ofrecer agregarla.
 
 Si el proyecto tiene más de 500 miembros, en **Asignar participantes**, **Agregar participantes** o **Vista previa** usa **Buscar miembros por nombre o usuario** y pulsa **Buscar** o Intro. También puedes pulsar **Ver más**. El total incluye a todos los miembros que coinciden. Solo puedes elegir participantes activos. **Quitar búsqueda** conserva tu selección.
 

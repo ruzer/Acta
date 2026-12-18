@@ -13,6 +13,7 @@ export class ApiFailure extends Error {
     public status: number,
     message: string,
     public fields: Record<string, string> = {},
+    public retryAfter?: number,
   ) {
     super(message);
   }
@@ -66,6 +67,9 @@ export async function api<K extends Key>(
       response.status,
       e.success ? e.data.message : "No fue posible completar la operación.",
       e.success ? e.data.fieldErrors : {},
+      response.status === 429
+        ? Number(response.headers.get("Retry-After"))
+        : undefined,
     );
   }
   const result = c.output.safeParse(body);
