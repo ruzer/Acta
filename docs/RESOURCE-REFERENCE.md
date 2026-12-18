@@ -587,5 +587,183 @@ Una carga continua que supere la velocidad de guardado puede acumular
 solicitudes en memoria. La cola es local al proceso, no persiste al reiniciarlo
 y no coordina varias réplicas. Otros tipos de escritura siguen compitiendo por
 el bloqueo. Antes de fijar una capacidad, repite la prueba con tu cuestionario,
-la mezcla de operaciones real y los plazos de tu red. No se midieron varias
-réplicas, ráfagas sostenidas, proyectos mayores ni personas reales.
+la mezcla de operaciones real y los plazos de tu red. En ese ensayo no se
+midieron varias réplicas, carga sostenida, proyectos mayores ni personas
+reales. El ensayo siguiente mide la carga sostenida.
+
+## Carga sostenida de borradores
+
+**Hasta 50 personas escribiendo en un proyecto** cumplieron el criterio del
+laboratorio durante cinco minutos. Fue el mayor grupo probado. Para cumplirlo,
+el 95 % de las escrituras debía tardar menos de 10 s, sin errores en la
+serie completa y con la cola vacía al terminar el minuto de silencio.
+Si también importa cumplirlo al arrancar todos juntos,
+**25 fue el mayor grupo probado que lo logró en un proyecto aislado**.
+
+Con 50 personas, 17 de los primeros 50 guardados tardaron al menos 10 s.
+En esa primera tanda el p95 fue de 14,21 s, parecido a las
+[ráfagas del ensayo anterior](#ráfagas-de-50-guardados). En los 450
+guardados siguientes el p95 bajó a 0,46 s y el máximo a 0,57 s. Tras el
+primer guardado, la espera mínima de cada persona depende de cuándo se
+guardó su propio borrador. Así se distribuyeron los siguientes intentos en
+el tiempo. Repetir una ráfaga sincronizada cada 30 s sería otra prueba.
+
+### Resultado por escenario
+
+Tiempos de guardado redondeados a centésimas de segundo. El p95 y el p99 indican hasta cuánto
+tardaron el 95 % y el 99 % de los intentos, respectivamente. A y B son
+los dos proyectos del mismo ensayo compartido.
+
+| Personas | Correctos / intentos | Errores | Mediana | p95 | p99 | Máximo |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 100/100 | 0 | 0,29 | 2,03 | 3,18 | 3,48 |
+| 25 | 250/250 | 0 | 0,32 | 4,11 | 7,11 | 7,70 |
+| 50 | 500/500 | 0 | 0,29 | 7,65 | 13,37 | 14,76 |
+| 25 en A | 250/250 | 0 | 0,48 | 6,60 | 11,44 | 12,36 |
+| 25 en B | 250/250 | 0 | 0,50 | 6,60 | 11,44 | 12,35 |
+
+Los 1 350 guardados y sus 1 350 lecturas posteriores devolvieron HTTP 200,
+sin reintentos. El p95 de la lectura fue de 63, 66, 61 y 181 ms para
+10, 25, 50 y 25 + 25 personas. Se comprobaron el texto y la versión tras
+cada escritura y al final en la base. Hubo 1 350 eventos de guardado con
+claves distintas dentro de cada escenario, 135 borradores de versión 10
+y ninguna revisión enviada.
+
+### Evolución de la espera
+
+Cada serie muestra los cinco minutos en orden. La cola excluye a quien
+ya está guardando. El último tiempo indica cuánto **antes** de iniciar
+el minuto de silencio terminó el último turno, sin contar la lectura posterior.
+
+| Personas | p95 por minuto (s) | Máximo en cola por minuto | Último turno terminado |
+| --- | --- | --- | ---: |
+| 10 | 3,18 · 0,40 · 0,39 · 0,39 · 0,39 | 9 · 1 · 1 · 1 · 1 | 18,29 s antes |
+| 25 | 7,11 · 0,75 · 0,43 · 0,38 · 0,44 | 24 · 2 · 1 · 1 · 1 | 13,55 s antes |
+| 50 | 13,37 · 0,45 · 0,52 · 0,38 · 0,37 | 49 · 1 · 1 · 1 · 1 | 6,62 s antes |
+| 25 en A | 11,44 · 0,55 · 0,90 · 0,55 · 0,63 | 24 · 1 · 1 · 1 · 1 | 8,08 s antes |
+| 25 en B | 11,44 · 0,59 · 0,99 · 0,55 · 0,72 | 24 · 1 · 1 · 1 · 1 | 8,08 s antes |
+
+La espera no creció de forma sostenida en ningún grupo. **Al segundo 300 ya
+no quedaban turnos pendientes ni en curso**. El vaciado adicional fue de
+0 s en los cuatro escenarios. No se midió cuánto tardaría una cola saturada
+si se detuvieran las escrituras en pleno pico.
+
+En el proyecto con 50 personas se completaron 100 guardados por minuto
+(1,67 por segundo). La mediana del turno fue de 274 ms. En la
+[medición anterior](#dónde-se-espera), los 243 ms del recálculo ya estaban
+incluidos en los 285 ms de transacción. Sumarlos sobreestimaría el trabajo.
+
+**Dos proyectos comparten recursos.** Hubo hasta dos turnos en ejecución,
+uno por proyecto, que coincidieron durante 95,61 s en total. Ninguno tuvo
+que esperar a que se vaciara la cola del otro. Aun así, frente a 25 personas
+en un único proyecto, el p95 pasó de 4,11 a 6,60 s por proyecto y la mediana
+del turno pasó de 283 a 459 y 466 ms. En conjunto hubo hasta 48 en espera
+y el p95 de las primeras 50 escrituras fue de 11,91 s. Separar proyectos
+no garantiza que rindan igual que si estuvieran solos.
+
+En las cuatro pruebas se observaron hasta 10 conexiones abiertas de Acta.
+Con 10 personas se observó como máximo una conexión activa. En los demás
+casos hubo hasta dos. Ninguna muestra registró espera de bloqueo.
+Para 25 + 25 se contaron ambos proyectos juntos.
+El turno se espera antes de pedir la transacción. Una conexión abierta
+puede estar inactiva mientras aún hay personas en la cola.
+
+### Cómo repetir la medición
+
+El 18 de diciembre de 2026 se probó [6a5c435](https://github.com/ruzer/Acta/commit/6a5c43563e2194e6677f0e7ae050df95f3462c34).
+Se usó una Mac con Apple M2 Max. Docker Desktop tenía 12 CPU y 7,75 GiB
+de RAM compartidos en su máquina virtual Linux ARM64. Se ejecutó un solo
+proceso de Acta en la etapa `runtime` del [Dockerfile del servidor](../app/backend/Dockerfile)
+con Node 26.15.0 y PostgreSQL en `postgres:18.7-bookworm`. El generador
+local (Node 26.11.1) hizo peticiones HTTP al puerto del contenedor.
+Sin proxy, HTTPS externo, adjuntos ni otras operaciones de personas durante
+las tandas.
+
+1. Crear dos proyectos ficticios iguales. En **cada uno**, publicar 300 preguntas
+   independientes de texto largo y asignarlas a las mismas 50 cuentas
+   (15 000 asignaciones activas por proyecto). Cada persona vuelve a editar su propio borrador
+   en una pregunta distinta de las que usan las demás personas. Conservar la base preparada sin
+   escrituras. Usar una copia con `createdb -T` y un proceso nuevo por escenario.
+   Solo en el laboratorio se amplió a 120 minutos el plazo de inactividad de
+   sesión para reutilizar las mismas cuentas autenticadas.
+2. Iniciar juntas 10, 25 o 50 personas en el primer proyecto. En la última
+   prueba, repartir las 50 entre ambos, 25 por proyecto. Durante 300 segundos
+   simular pausas suficientes para guardar en cuanto lo permita el cliente.
+   Primer intento a los 8 s. El siguiente requiere que pasen 30 s desde
+   el inicio del intento anterior, 30 s desde la fecha de guardado del
+   servidor y 8 s desde la recepción de la respuesta. Usar el primer instante
+   que cumpla las tres condiciones. Cambiar el texto y la clave en cada
+   escritura y usar la última versión confirmada. Tras cada éxito leer
+   `response-context` y comparar versión, texto y obligatoriedad.
+3. Dejar de iniciar escrituras al segundo 300 y observar 60 s más. Terminar
+   las lecturas de los guardados en curso. Comparar los borradores, sus
+   versiones, la bitácora y el número de revisiones enviadas en PostgreSQL.
+4. Medir desde que sale el PUT hasta leer la respuesta completa. Separar el
+   GET posterior. Agrupar por minuto de inicio. Calcular la mediana y tomar
+   los percentiles 95 y 99 por rango superior (posición redondeada hacia
+   arriba en la lista ordenada). El primer minuto incluye el arranque conjunto.
+
+El [autoguardado](../app/frontend/src/use-draft-autosave.ts) vuelve a contar
+los 8 s con cada cambio. **Si se escribe sin pausa no hay un plazo máximo**
+que obligue a guardar. Ocultar o abandonar la página puede adelantar el
+intento si se cumplió el intervalo mínimo. No se simularon esas acciones.
+Si falla, el siguiente intento automático espera al menos 60, 120 y luego
+300 s desde el intento anterior, con la pausa de edición y sin superponer
+guardados. [El formulario](../app/frontend/src/pages/Respond.tsx) conserva
+la edición posterior y refresca el contexto al aceptar el resultado.
+
+El programa local adaptó la preparación por API de
+[draft-load.mjs](../scripts/draft-load.mjs). Su modo normal reúne 50
+escrituras y `paced` programa 100, una cada 600 ms en total. Ninguno ejecuta
+esta prueba de cinco minutos. El ensayo de #212 añadió copias de la base
+y lecturas opcionales de contexto. El de #221 comparó variantes del servidor,
+ráfagas y reintentos. Aquí cada persona tiene su propio calendario y siempre
+se comprueba el contexto.
+
+El programa de prueba precargó un observador en el contenedor. Para cada
+llamada a [DraftQueue.run](../app/backend/src/responses/draft-queue.ts)
+registró entrada, inicio del turno y fin, sin modificar la imagen ni el
+código de Acta. La longitud de la cola cuenta las llamadas que entraron
+y aún no iniciaron su turno. El trabajo en curso se cuenta por separado.
+Se muestreó `pg_stat_activity` cada 200 ms para el rol de Acta en la base
+del escenario. Los máximos de conexiones pueden omitir picos más breves.
+
+### Qué vio la persona al seguir escribiendo
+
+En otra copia, Chromium 160 abrió el formulario real en diez sesiones
+independientes de Playwright. Se usó la interfaz compilada y la API del
+contenedor. El programa retuvo la primera respuesta entre 10 y 30 s en cada
+sesión, con reloj real. Esta demora fue provocada y queda fuera de los
+percentiles de carga.
+
+En las diez pantallas se leyó «Cambios sin guardar» y luego «Guardando…».
+Se agregó texto durante la espera. Al llegar la primera confirmación,
+el formulario mantuvo la edición más reciente y volvió a indicar
+«Cambios sin guardar». Tras el segundo guardado se leyó «Borrador guardado
+a las» con la hora. Las respuestas lentas por sí solas no causaron reintentos.
+
+En una de las sesiones se agregó una tercera edición y se interrumpió
+la entrega de la confirmación después de que el servidor guardara el texto.
+Aparecieron «No se pudo guardar» y «Tu texto sigue aquí». El cliente volvió
+a intentarlo 60 s después del inicio del intento fallido, con la misma clave.
+El servidor devolvió la misma versión. Al recargar se conservaron los diez
+textos finales. Hubo 22 intentos para 21 cambios, 21 eventos de guardado,
+nueve borradores en versión 2, uno en versión 3 y cero revisiones enviadas.
+
+### Qué vigilar en una instalación
+
+- Medir por proyecto el tiempo completo de guardado y los errores. Separar
+  el arranque simultáneo de los minutos siguientes. Una cola cada vez más
+  larga y esperas que no bajan entre tandas son señales de saturación.
+- Revisar los tiempos de espera del servidor y de los intermediarios. La
+  [transacción de escritura](../app/backend/src/administration/access.service.ts)
+  tiene un límite de 15 s que **no incluye** el turno en memoria. Una espera
+  de red que expire antes de recibir la confirmación puede parecer un fallo
+  aunque la base ya haya guardado el borrador.
+- El turno existe solo dentro de un proceso. Un reinicio interrumpe las
+  solicitudes pendientes. No hay una cola persistente que las reanude. Con
+  varias réplicas, el bloqueo de PostgreSQL sigue coordinando las escrituras
+  de un mismo proyecto. Multiplicar procesos no multiplica su capacidad.
+- Repetir con las preguntas, plazos de red, equipos y mezcla de operaciones
+  reales, incluidos envíos y revisión. Aquí no se midieron sesiones de
+  horas, otras arquitecturas, varias réplicas ni personas reales.
