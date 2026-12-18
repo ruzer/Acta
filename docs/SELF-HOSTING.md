@@ -20,7 +20,30 @@ Docker, Docker Compose **2.24.4+**, conexión para descargar dependencias/imáge
 
 **Sin mínimos garantizados.** Hay [mediciones de referencia](RESOURCE-REFERENCE.md) de CPU, RAM, imágenes y volúmenes con cinco usuarios ficticios concurrentes, importación CSV y evidencia de varios MiB. Son una ejecución breve ARM64, no capacidad garantizada. Dimensiona según carga, evidencia, retención y backups, y mide en tu entorno antes de comprometer capacidad. El tamaño máximo por archivo y otros límites están en [Configuración](CONFIGURATION.md); no equivalen a requisitos mínimos del servidor.
 
-Al dimensionar, mide cuánto espera la última persona cuando muchas guardan a la vez en el mismo proyecto. En el [ensayo de 50 guardados simultáneos](RESOURCE-REFERENCE.md#ráfagas-de-50-guardados) se completaron los 150 intentos de tres tandas, pero una solicitud tardó casi 15 segundos. Comprueba también los plazos de espera de tu red y de tu servidor intermedio.
+### Cuántas personas pueden escribir a la vez
+
+En el [ensayo de cinco minutos](RESOURCE-REFERENCE.md#carga-sostenida-de-borradores)
+cada persona guardó diez veces. La segunda columna indica en cuánto tiempo
+se completó el 95 % de los guardados, redondeado a centésimas de segundo.
+Los máximos incluyen el arranque conjunto.
+
+| Personas escribiendo | p95 | Mayor espera |
+| --- | ---: | ---: |
+| 10 en un proyecto | 2,03 s | 3,48 s |
+| 25 en un proyecto | 4,11 s | 7,70 s |
+| 50 en un proyecto | 7,65 s | 14,76 s |
+| 25 en cada uno de dos proyectos | 6,60 s | 12,36 s |
+
+**Si todos empiezan juntos**, 17 de 50 personas en un mismo proyecto esperaron al menos 10 s. Con 25 en un solo proyecto ninguna llegó
+a ese tiempo. En las [ráfagas anteriores](RESOURCE-REFERENCE.md#ráfagas-de-50-guardados)
+también hubo esperas cercanas a 15 s.
+
+Usa estas cifras para planear una prueba con tus propios cuestionarios.
+Mide los errores y la espera durante los picos y en los minutos siguientes.
+Comprueba que los límites de tiempo del proxy y del servidor permitan
+esperar el turno y completar el guardado. Cada proceso mantiene su propia
+cola en memoria. Un reinicio pierde los turnos pendientes. Comprueba que
+la pantalla confirme el guardado antes de cerrar.
 
 ## Quick Start local
 

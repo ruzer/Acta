@@ -36,6 +36,8 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 - **Diseño de Equipo y accesos.** [Propuesta sin aprobar](docs/TEAM-ACCESS-DESIGN.md) para distinguir equipo con cuenta e invitaciones por enlace, conservar permisos y mostrar el contexto del proyecto (Refs #172). Sin implementación.
 
+- **Capacidad de autoguardado.** La [guía de instalación](docs/SELF-HOSTING.md#cuántas-personas-pueden-escribir-a-la-vez) muestra cuánto tardaron en guardarse los borradores de 10, 25 y 50 personas durante cinco minutos y qué ocurrió al repartirlas entre dos proyectos.
+
 ## [0.12.1] - 2026-11-27
 
 ### Fixed
