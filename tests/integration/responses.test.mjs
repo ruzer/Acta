@@ -1480,6 +1480,68 @@ test("Matriz parcial: solo la asignación obligatoria exige completar todas las 
   }
 });
 
+test("Borradores simultáneos: una sola versión y auditoría por solicitud, sin perder el envío anterior", async (t) => {
+  const q = await publishContextQuestion("DRAFT-RACE", true, true);
+  const url = path(q) + "/response";
+  const draft = (body) => ok(url + "/draft", { method: "PUT", body });
+  const first = await draft({
+    ...blank,
+    answer: "Versión enviada",
+    expectedVersion: 0,
+    requestId: randomUUID(),
+  });
+  const sent = await ok(url + "/submit", {
+    method: "POST",
+    body: { expectedVersion: first.lockVersion, requestId: randomUUID() },
+  });
+  const status = async () =>
+    (await db.question.findUniqueOrThrow({ where: { id: q.id } })).status;
+  assert.equal(await status(), "ANSWERED");
+  const body = {
+    ...blank,
+    answer: "Cambio en borrador",
+    expectedVersion: sent.lockVersion,
+    requestId: randomUUID(),
+    consultationRequested: true,
+  };
+  const { AccessService } =
+    await import("../../app/backend/dist/administration/access.service.js");
+  const access = app.get(AccessService);
+  const mutate = access.mutate.bind(access);
+  let active = 0;
+  let peak = 0;
+  t.mock.method(access, "mutate", async (...args) => {
+    active++;
+    peak = Math.max(peak, active);
+    try {
+      return await mutate(...args);
+    } finally {
+      active--;
+    }
+  });
+  const results = await Promise.all(
+    Array.from({ length: 12 }, () => draft(body)),
+  );
+  const saved = await ok(url);
+  for (const result of results) assert.deepEqual(result, saved);
+  assert.equal(saved.lockVersion, sent.lockVersion + 1);
+  assert.deepEqual(saved.revisions, sent.revisions);
+  assert.equal(saved.draft.answer, body.answer);
+  assert.equal(saved.draft.consultationRequested, true);
+  assert.equal(await status(), "PARTIAL");
+  const events = await commandEvents([{ body }]);
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0].result, saved);
+  const conflict = await req(url + "/draft", {
+    method: "PUT",
+    body: { ...body, answer: "Contenido distinto" },
+  });
+  assert.equal(conflict.status, 409);
+  assert.deepEqual(await draft(body), saved);
+  assert.deepEqual(await commandEvents([{ body }]), events);
+  assert.equal(peak, 1, "solo un borrador pide transacción a la vez");
+});
+
 test("Descarga deniega proyecto ajeno, otra persona, viewer, asignación retirada y sesión revocada", async () => {
   const url = `/projects/${project.id}/evidence/${historicalEvidence.id}/download`;
   for (const session of [other, viewer])

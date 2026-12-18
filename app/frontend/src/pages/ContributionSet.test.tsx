@@ -187,6 +187,7 @@ it.each([3, 10, 12])(
 );
 
 it("las señales corresponden a la revisión vinculada, sin atribuir el conflicto a todas", async () => {
+  viewport("estrecha");
   const many = data(3);
   many.conflicts = [
     {
@@ -229,6 +230,7 @@ it("las señales corresponden a la revisión vinculada, sin atribuir el conflict
 });
 
 it("abrir por teclado muestra una sola aportación y volver restaura foco y filtros", async () => {
+  viewport("estrecha");
   const user = userEvent.setup();
   render(<ContributionSet data={data(12)} />);
   await user.type(
@@ -324,6 +326,7 @@ it("el filtro sigue visible si una actualización reduce el conjunto a menos de 
 });
 
 it("volver enfoca el conjunto cuando la aportación dejó de coincidir con el filtro", async () => {
+  viewport("estrecha");
   const user = userEvent.setup();
   const many = data(10);
   many.conflicts = [
@@ -387,11 +390,7 @@ it("comparar y volver conserva el filtro del conjunto y devuelve foco al dispara
 });
 
 it("C: en escritorio 50 aportaciones preselecciona una sola respuesta completa y conserva filtros e historia", async () => {
-  vi.stubGlobal("matchMedia", () => ({
-    matches: true,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-  }));
+  viewport("amplia");
   const many = data(50);
   many.submissions.push({
     ...many.submissions[0]!,
@@ -454,9 +453,9 @@ it("C: el envío histórico conserva número, fecha, área y contenido sin infla
 });
 
 // ---- UX-06: open on the contribution the clarification or conflict is about ----
-function wide() {
+function viewport(size: "estrecha" | "amplia") {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: /min-width:\s*900px/.test(query),
+    matches: size === "amplia" && /min-width:\s*900px/.test(query),
     media: query,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
@@ -489,7 +488,7 @@ const openName = () =>
   screen.getByRole("article").getAttribute("aria-labelledby");
 const shownPerson = () => document.getElementById(openName()!)!.textContent;
 it("UX-06: en escritorio abre la aportación con la aclaración pendiente, no la primera", () => {
-  wide();
+  viewport("amplia");
   render(<ContributionSet data={withThread(data(12), 7, "WAITING_ANALYST")} />);
   expect(shownPerson()).toBe("Actor 8");
   expect(
@@ -497,7 +496,7 @@ it("UX-06: en escritorio abre la aportación con la aclaración pendiente, no la
   ).toHaveAttribute("aria-pressed", "true");
 });
 it("UX-06: sin aclaración usa el conflicto abierto, y sin ninguno conserva el orden actual", () => {
-  wide();
+  viewport("amplia");
   const conflicted = data(5);
   conflicted.conflicts = [
     {
@@ -515,14 +514,14 @@ it("UX-06: sin aclaración usa el conflicto abierto, y sin ninguno conserva el o
   expect(shownPerson()).toBe("Actor 1");
 });
 it("UX-06: si un filtro oculta la aportación relevante, se abre la primera visible", async () => {
-  wide();
+  viewport("amplia");
   const user = userEvent.setup();
   render(<ContributionSet data={withThread(data(12), 7, "WAITING_ANALYST")} />);
   await user.type(screen.getByRole("searchbox"), "Actor 2");
   expect(shownPerson()).toBe("Actor 2");
 });
 it("UX-06: una elección explícita de la persona se respeta y no la deshace la preferencia", async () => {
-  wide();
+  viewport("amplia");
   const user = userEvent.setup();
   render(<ContributionSet data={withThread(data(12), 7, "WAITING_ANALYST")} />);
   await user.click(
@@ -531,6 +530,7 @@ it("UX-06: una elección explícita de la persona se respeta y no la deshace la 
   expect(shownPerson()).toBe("Actor 3");
 });
 it("UX-06: en pantallas estrechas abre directo en la aportación relevante y «← Volver» muestra el conjunto sin volver a saltar", async () => {
+  viewport("estrecha");
   const user = userEvent.setup();
   render(<ContributionSet data={withThread(data(12), 7, "WAITING_ANALYST")} />);
   expect(shownPerson()).toBe("Actor 8");
@@ -554,6 +554,7 @@ it("UX-06: en pantallas estrechas abre directo en la aportación relevante y «�
   );
 });
 it("UX-07: con la aportación abierta en pantalla estrecha el titular del conjunto solo queda para lectores de pantalla", async () => {
+  viewport("estrecha");
   const user = userEvent.setup();
   render(<ContributionSet data={withThread(data(12), 7, "WAITING_ANALYST")} />);
   const heading = screen.getByRole("heading", { name: "12 aportaciones" });
@@ -570,7 +571,7 @@ it("UX-07: con la aportación abierta en pantalla estrecha el titular del conjun
   ).not.toHaveClass("sr-only");
 });
 it("UX-07: en escritorio el titular del conjunto sigue visible junto a la lista", () => {
-  wide();
+  viewport("amplia");
   render(<ContributionSet data={withThread(data(12), 7, "WAITING_ANALYST")} />);
   expect(
     screen
@@ -579,6 +580,7 @@ it("UX-07: en escritorio el titular del conjunto sigue visible junto a la lista"
   ).not.toHaveClass("sr-only");
 });
 it("UX-06: sin relación con una aportación vigente nada cambia en pantallas estrechas (lista primero)", () => {
+  viewport("estrecha");
   render(<ContributionSet data={data(4)} />);
   expect(
     screen.getByRole("list", { name: "Aportaciones vigentes" }),
@@ -587,7 +589,7 @@ it("UX-06: sin relación con una aportación vigente nada cambia en pantallas es
 });
 
 it("CP7: junto a la aportación abierta no se repite que está vigente ni que no tiene archivos", () => {
-  wide();
+  viewport("amplia");
   render(<ContributionSet data={data(1)} />);
   const pane = screen.getByRole("article", { name: "Actor 1" });
   // «Vigente» is said once, in the meta line; the evidence section says the rest.
