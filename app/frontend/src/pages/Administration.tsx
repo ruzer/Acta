@@ -7,7 +7,7 @@ import {
 } from "@requirements/contracts";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { roleLabels, type Me } from "@requirements/contracts";
 import { api, formValues, exchangeRequest } from "../api";
 import {
@@ -26,8 +26,8 @@ import { Avatar, PageHeader, StatusChip } from "../ui/semantic";
 import { ParticipantIcon } from "./ParticipantIcon";
 import { BulkUsers } from "./BulkUsers";
 import { DirectoryControls } from "./DirectoryControls";
-import { useAccounts, useMemberships } from "./use-directory";
-import { MemberAccessForm } from "./MemberAccessForm";
+import { useAccounts } from "./use-directory";
+
 export function ActionForm({
   children,
   onSubmit,
@@ -71,11 +71,12 @@ export function ActionForm({
   );
 }
 export function Administration({ me }: { me: Me }) {
-  // Coming back from a project's members reopens the list it was reached from.
+  const entry = useLocation().state as {
+    tab?: string;
+    createAccount?: boolean;
+  } | null;
   const [tab, setTab] = useState(
-    (useLocation().state as { tab?: string } | null)?.tab === "projects"
-      ? "projects"
-      : "users",
+    entry?.tab === "projects" ? "projects" : "users",
   );
   const [reset, setReset] = useState<{ id: string; name: string } | null>(null);
   const [deactivate, setDeactivate] = useState<{
@@ -95,7 +96,7 @@ export function Administration({ me }: { me: Me }) {
   const [error, setError] = useState("");
   const [creating, setCreating] = useState<
     "users" | "areas" | "projects" | "bulk-users" | null
-  >(null);
+  >(entry?.createAccount ? "users" : null);
   const [deadline, setDeadline] = useState<{ id: string; name: string } | null>(
     null,
   );
@@ -107,7 +108,7 @@ export function Administration({ me }: { me: Me }) {
     queryFn: () => api("areas"),
     enabled: me.user.isOrganizationAdmin,
   });
-  // Every project of the institution, not only the ones this account belongs to ("Mis proyectos").
+  // La administración puede ver hasta 500 proyectos, incluso sin pertenecer al equipo.
   const projects = useQuery({
     queryKey: ["organization-projects"],
     queryFn: () => api("organizationProjects"),
@@ -380,19 +381,20 @@ export function Administration({ me }: { me: Me }) {
                       <Link
                         to={`/projects/${p.id}/members`}
                         state={{ from: "administration" }}
-                        aria-label={`Miembros de ${p.name}`}
+                        aria-label={`Equipo y accesos de ${p.name}`}
                       >
-                        Miembros
+                        Equipo y accesos
                       </Link>
                     </div>,
                   ],
                 }))}
               />
               <p className="hint">
-                Aquí están todos los proyectos de la institución. Verlos no da
-                acceso a sus respuestas, evidencias ni decisiones: para trabajar
-                en uno, agrégate o agrega a quien corresponda en «Miembros». El
-                identificador es el que debe repetir el archivo de importación.
+                Aquí se muestran hasta 500 proyectos de la institución. Verlos
+                no da acceso a sus respuestas, evidencias ni decisiones: para
+                trabajar en uno, agrégate o agrega a quien corresponda en
+                «Equipo y accesos». El identificador es el que debe repetir el
+                archivo de importación.
               </p>
             </>
           ) : (
@@ -648,118 +650,6 @@ export function Administration({ me }: { me: Me }) {
     </>
   );
 }
-export function Members() {
-  const { projectId = "" } = useParams();
-  const fromAdministration =
-    (useLocation().state as { from?: string } | null)?.from ===
-    "administration";
-  const qc = useQueryClient();
-  const members = useMemberships(projectId);
-  const users = useAccounts({ forMembers: true });
-  const { projectOnly } = users;
-  const areas = useQuery({ queryKey: ["areas"], queryFn: () => api("areas") });
-  // Reached from Administración, the administration may not belong to the project: say which one it is.
-  const project = useQuery({
-    queryKey: ["organization-projects"],
-    queryFn: () => api("organizationProjects"),
-    enabled: fromAdministration,
-  }).data?.find((p) => p.id === projectId);
-  const selector = projectOnly ? members : users;
-  // La búsqueda de la tabla no debe desmontar una edición del directorio.
-  const canEdit =
-    users.available && (members.available || !!members.controls.q);
-  if (areas.isPending || (members.isPending && !members.controls.q))
-    return <LoadingState />;
-  if (areas.error) return <ErrorState error={areas.error} />;
-  return (
-    <>
-      {fromAdministration ? (
-        <Link to="/admin" state={{ tab: "projects" }} className="back">
-          ← Administración
-        </Link>
-      ) : (
-        <Link to={"/projects/" + projectId + "/editor"} className="back">
-          ← Cuestionario
-        </Link>
-      )}
-      <PageHeader
-        title={
-          project ? `Miembros de ${project.name}` : "Miembros del proyecto"
-        }
-        lead={
-          <>
-            El acceso al proyecto permite entrar. Para que un participante pueda
-            responder, asígnale preguntas en{" "}
-            <Link to={`/projects/${projectId}/editor`}>Organizar</Link> y
-            publícalas. El área no asigna personas automáticamente.
-          </>
-        }
-      />
-      <DirectoryControls
-        label="Buscar miembros por nombre o usuario"
-        state={members.controls}
-      />
-      <DataTable
-        caption="Acceso al proyecto"
-        columns={[
-          { label: "Miembro", bare: true },
-          { label: "Rol" },
-          { label: "Área" },
-          { label: "Estado" },
-        ]}
-        rows={members.data.map((m) => ({
-          key: m.id,
-          cells: [
-            <div className="ac-person" key="p">
-              <Avatar name={m.displayName} />
-              {members.searchable ? (
-                <div>
-                  <strong>{m.displayName}</strong>
-                  <small>{m.username}</small>
-                </div>
-              ) : (
-                <strong>{m.displayName}</strong>
-              )}
-            </div>,
-            roleLabels[m.role],
-            m.areaName || "Sin área",
-            <StatusChip
-              key="s"
-              tone={m.active ? "success" : "neutral"}
-              icon={m.active ? "check" : "info"}
-            >
-              {m.active ? "Activo" : "Inactivo"}
-            </StatusChip>,
-          ],
-        }))}
-      />
-      <section className="panel">
-        <h2>Asignar o actualizar acceso al proyecto</h2>
-        {!projectOnly && (
-          <DirectoryControls
-            label="Buscar cuentas por nombre o usuario"
-            state={users.controls}
-          />
-        )}
-        {users.isPending && <LoadingState />}
-        {canEdit && (
-          <MemberAccessForm
-            key={JSON.stringify([projectId, users.controls.q])}
-            projectId={projectId}
-            members={members.data}
-            areas={areas.data}
-            searchAccounts={projectOnly}
-            users={projectOnly ? undefined : users.data}
-            complete={members.complete}
-            showUsernames={selector.searchable}
-            onDone={() => void qc.invalidateQueries()}
-          />
-        )}
-      </section>
-    </>
-  );
-}
-
 function ResponseDeadlineForm({
   projectId,
   onDone,

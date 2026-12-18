@@ -39,7 +39,7 @@ export function ProjectShell({
     projectDestinations.find((item) => item.path === segment)?.label ??
     {
       review: "Revisión",
-      members: "Miembros",
+      members: "Equipo y accesos",
       import: "Importar cuestionario",
       export: "Exportar",
       report: "Informe",

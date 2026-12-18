@@ -92,9 +92,20 @@ test("Miembros confirma la cuenta fuera de página sin confundir un error con un
   }));
   let fail = true;
   const wanted = rows[500]!;
-  await page.route("**/api/v1/users/page**", (route) =>
+  await page.route("**/member-candidates**", (route) =>
     route.fulfill({
-      json: { items: [wanted], total: 1, hasMore: false, nextCursor: null },
+      json: {
+        items: [
+          {
+            id: wanted.id,
+            username: wanted.username,
+            displayName: wanted.displayName,
+            alreadyMember: true,
+          },
+        ],
+        hasMore: false,
+        nextCursor: null,
+      },
     }),
   );
   await page.route("**/members/page**", (route) => {
@@ -121,7 +132,13 @@ test("Miembros confirma la cuenta fuera de página sin confundir un error con un
   await page.goto("/projects/" + project.id + "/members");
   await expect(page.getByText("Mostrando 500 de 620")).toBeVisible();
   const user = page.getByLabel("Usuario", { exact: true });
-  await user.selectOption(wanted.id);
+  const candidate = page.getByRole("searchbox", {
+    name: "Buscar por nombre o usuario",
+    exact: true,
+  });
+  await candidate.fill(wanted.username);
+  await candidate.press("Enter");
+  await page.getByRole("button", { name: /Elegir Persona 501/ }).click();
   await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible();
   await expect(user).toHaveValue("");
   await expect(page.getByText(/Se agregará con rol/)).toHaveCount(0);

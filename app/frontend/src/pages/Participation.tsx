@@ -230,7 +230,7 @@ export function Participation() {
               Da acceso a participantes y asígnales preguntas.{" "}
               {data.role === "ADMIN" ? (
                 <Link to={`/projects/${projectId}/members`}>
-                  Abrir Miembros
+                  Abrir Equipo y accesos
                 </Link>
               ) : (
                 "Pide a la administración que dé acceso al equipo."

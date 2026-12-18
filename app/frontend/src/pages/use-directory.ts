@@ -1,9 +1,8 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { api, ApiFailure } from "../api";
+import { api } from "../api";
 
 type Page<T> = {
-  projectOnly?: boolean;
   items: T[];
   total: number;
   hasMore: boolean;
@@ -40,7 +39,6 @@ export function useDirectory<T extends { id: string }>(
   const total = pages?.at(-1)?.total ?? 0;
   const more = result.hasNextPage;
   return {
-    projectOnly: pages?.[0]?.projectOnly === true,
     data,
     available: !result.isPending && (!result.error || data.length > 0),
     searchable: total > 500 || !!q,
@@ -64,32 +62,10 @@ export function useDirectory<T extends { id: string }>(
     },
   };
 }
-export function useAccounts({
-  enabled = true,
-  forMembers = false,
-}: {
-  enabled?: boolean;
-  forMembers?: boolean;
-}) {
+export function useAccounts({ enabled = true }: { enabled?: boolean }) {
   return useDirectory(
-    ["users", "page", forMembers ? "access" : "directory"],
-    async (query) => {
-      try {
-        return await api("usersPage", {}, query);
-      } catch (error) {
-        // En Miembros, el 403 es un modo normal de uso. Conservarlo durante
-        // la recarga evita desmontar el formulario y perder foco y confirmación.
-        if (forMembers && error instanceof ApiFailure && error.status === 403)
-          return {
-            projectOnly: true,
-            items: [],
-            total: 0,
-            hasMore: false,
-            nextCursor: null,
-          };
-        throw error;
-      }
-    },
+    ["users", "page", "directory"],
+    (query) => api("usersPage", {}, query),
     enabled,
   );
 }

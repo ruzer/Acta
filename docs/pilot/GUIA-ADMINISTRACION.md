@@ -4,7 +4,9 @@ Necesitas acceso de administración y permiso en el proyecto.
 
 Una persona tiene un solo perfil por proyecto. Quien coordina el acceso con perfil de Administración no puede pedir aclaraciones ni registrar decisiones con esa cuenta: para la revisión, crea o usa una cuenta con perfil Analista.
 
-Si administras solo el proyecto, en **Miembros** usa **Buscar por nombre o usuario**. Escribe al menos 3 caracteres y pulsa **Buscar**. Si conoces el usuario completo, marca **Usuario exacto**. Comprueba a quién vas a **Elegir**. Si ves **Acceso desactivado**, confirma si debes activarlo.
+En **Más herramientas** → **Equipo y accesos**, revisa el nombre del proyecto. En **Equipo con cuenta** usa **Agregar persona existente** o **Editar acceso**. Solo la administración institucional puede **Crear cuenta**. Para preguntas concretas sin cuenta, si administras o analizas el proyecto, abre **Invitaciones por enlace** → **Gestionar invitaciones**.
+
+En **Agregar persona existente**, usa **Buscar por nombre o usuario**. Escribe al menos 3 caracteres y pulsa **Buscar**. Si conoces el usuario completo, marca **Usuario exacto**. Comprueba a quién vas a **Elegir**. Si ves **Acceso desactivado**, confirma si debes activarlo.
 
 Revisa rol, área y estado antes de **Guardar acceso al proyecto**. Con **Sin cambios** nada se envía. Revisa si pierdes tu propia administración. En listas grandes usa **Ver más** o **Buscar**. Pulsa **Quitar búsqueda** para volver. Si falla la carga, pulsa **Reintentar**.
 

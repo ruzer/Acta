@@ -18,6 +18,8 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 - **Valor inicial al asignar.** Al elegir a una persona por primera vez, Acta propone el valor de la pregunta y permite ajustarlo. Al reactivar conserva la elección anterior. Las invitaciones nuevas muestran qué preguntas serán obligatorias u opcionales antes de crear el enlace. Las asignaciones anteriores se conservan.
 
+- **Equipo y accesos.** Desde el proyecto o desde Administración puedes comprobar en qué proyecto estás, buscar una cuenta y editar su acceso desde la fila. Las invitaciones por enlace tienen un apartado separado para quienes pueden gestionarlas.
+
 - **Dependencias.** Actualizamos Helmet a 9.0.0 y las herramientas de desarrollo jsdom a 31.3.0, globals a 17.15.0, @vitejs/plugin-react a 6.3.1 y eslint-plugin-react-refresh a 0.5.8. Las pruebas de aportaciones y del editor distinguen de forma explícita las pantallas estrechas de las amplias.
 
 ### Fixed

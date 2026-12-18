@@ -173,7 +173,27 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
             una cuenta con perfil Analista.
           </p>
           <p>
-            Si administras solo el proyecto, en <strong>Miembros</strong> usa{" "}
+            Abre <strong>Más herramientas</strong> →{" "}
+            <strong>Equipo y accesos</strong> o entra desde Administración →
+            Proyectos. Comprueba el nombre del proyecto.
+          </p>
+          <p>
+            En <strong>Equipo con cuenta</strong>, una cuenta institucional
+            sirve para distintos proyectos. Ana puede responder en Aurora y
+            analizar en Horizonte. Cambiar su rol en Aurora conserva su acceso a
+            Horizonte. Solo la administración institucional puede usar{" "}
+            <strong>Crear cuenta</strong>.
+          </p>
+          <p>
+            En <strong>Invitaciones por enlace</strong>, pulsa{" "}
+            <strong>Gestionar invitaciones</strong> para dar acceso a preguntas
+            concretas sin cuenta ordinaria ni contraseña. Solo aparece si
+            administras o analizas el proyecto. Administrar la institución por
+            sí solo no da acceso a invitaciones, respuestas, evidencias ni
+            decisiones.
+          </p>
+          <p>
+            En <strong>Agregar persona existente</strong>, usa{" "}
             <strong>Buscar por nombre o usuario</strong>. Escribe al menos 3
             caracteres y pulsa <strong>Buscar</strong>. Marca{" "}
             <strong>Usuario exacto</strong> si conoces el usuario completo.
@@ -184,8 +204,8 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
             institución.
           </p>
           <p>
-            En <strong>Miembros</strong>, elegir una cuenta existente carga su
-            rol, área y estado actuales. Revisa el resumen antes de
+            En la fila, <strong>Editar acceso</strong> carga su rol, área y
+            estado actuales. Revisa el resumen antes de
             <strong> Guardar acceso al proyecto</strong>. Con
             <strong> Sin cambios</strong> no se envía nada. Acta pide confirmar
             ascensos a Administración, quitar el área o desactivar el acceso;

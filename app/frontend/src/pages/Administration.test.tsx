@@ -6,7 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { Me } from "@requirements/contracts";
 import * as apiModule from "../api";
-import { Administration, Members } from "./Administration";
+import { TeamAccess } from "./TeamAccess";
+import { Administration } from "./Administration";
 
 beforeAll(() => {
   // jsdom has no modal dialogs; the app code under test is unchanged.
@@ -82,7 +83,7 @@ it("Proyectos lista cada proyecto con su identificador y accesos directos a abri
     screen.getByRole("link", { name: "Abrir Proyecto A" }),
   ).toHaveAttribute("href", "/projects/a/dashboard");
   expect(
-    screen.getByRole("link", { name: "Miembros de Proyecto A" }),
+    screen.getByRole("link", { name: "Equipo y accesos de Proyecto A" }),
   ).toHaveAttribute("href", "/projects/a/members");
   expect(screen.getByText(/Archivado/)).toBeVisible();
 });
@@ -111,12 +112,12 @@ it("Proyectos muestra los de toda la institución, también los ajenos y los sin
     screen.queryByRole("link", { name: "Abrir Proyecto ajeno" }),
   ).not.toBeInTheDocument();
   expect(
-    screen.getByRole("link", { name: "Miembros de Proyecto ajeno" }),
+    screen.getByRole("link", { name: "Equipo y accesos de Proyecto ajeno" }),
   ).toHaveAttribute("href", "/projects/b/members");
   // A project nobody runs is flagged so it can be given an administrator.
   expect(screen.getByText("Sin administrador activo")).toBeVisible();
   expect(
-    screen.getByRole("link", { name: "Miembros de Proyecto huérfano" }),
+    screen.getByRole("link", { name: "Equipo y accesos de Proyecto huérfano" }),
   ).toBeVisible();
   expect(screen.getByText(/no da acceso a sus respuestas/)).toBeVisible();
 });
@@ -174,10 +175,11 @@ it("la acción de cada cuenta dice qué hace y a quién: restablecer su contrase
 
 function mountApp(
   entries: Parameters<typeof MemoryRouter>[0]["initialEntries"],
+  projects = [project("a", "Proyecto A")],
 ) {
   vi.spyOn(apiModule, "api").mockImplementation((async (key: string) =>
     key === "organizationProjects"
-      ? [project("a", "Proyecto A")]
+      ? projects
       : key === "usersPage" || key === "membersPage"
         ? emptyPage
         : []) as never);
@@ -190,7 +192,10 @@ function mountApp(
       <MemoryRouter initialEntries={entries}>
         <Routes>
           <Route path="/admin" element={<Administration me={me} />} />
-          <Route path="/projects/:projectId/members" element={<Members />} />
+          <Route
+            path="/projects/:projectId/members"
+            element={<TeamAccess organizationAdmin />}
+          />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -201,13 +206,15 @@ it("los miembros de un proyecto abierto desde Administración vuelven a esa list
   const user = mountApp(["/admin"]);
   await user.click(screen.getByRole("button", { name: "Proyectos" }));
   await user.click(
-    await screen.findByRole("link", { name: "Miembros de Proyecto A" }),
+    await screen.findByRole("link", { name: "Equipo y accesos de Proyecto A" }),
   );
   const back = await screen.findByRole("link", { name: "← Administración" });
   expect(back).toHaveAttribute("href", "/admin");
   // The administration may not belong to the project, so the page says which one it is.
   expect(
-    await screen.findByRole("heading", { name: "Miembros de Proyecto A" }),
+    await screen.findByRole("heading", {
+      name: "Equipo y accesos · Proyecto A",
+    }),
   ).toBeVisible();
   expect(
     screen.queryByRole("link", { name: "← Cuestionario" }),
@@ -350,19 +357,17 @@ it("nombra el acceso al proyecto sin confundirlo con preguntas asignadas", async
   mountApp(["/projects/a/members"]);
   expect(
     await screen.findByRole("heading", {
-      name: "Asignar o actualizar acceso al proyecto",
+      name: "Agregar persona existente",
     }),
   ).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Guardar acceso al proyecto" }),
+    await screen.findByRole("button", { name: "Guardar acceso al proyecto" }),
   ).toBeVisible();
   expect(
     screen.getByRole("checkbox", { name: "Acceso al proyecto activo" }),
   ).toBeChecked();
-  expect(
-    screen.getByText(/El acceso al proyecto permite entrar/),
-  ).toBeVisible();
-  expect(screen.getByText(/asígnale preguntas en/)).toBeVisible();
+  expect(screen.getByText(/El acceso permite entrar/)).toBeVisible();
+  expect(screen.getByText(/preguntas asignadas y publicadas/)).toBeVisible();
   expect(document.body).not.toHaveTextContent(/membres/i);
 });
 
@@ -377,4 +382,23 @@ it("Miembros nombra la columna Área sin confundirla con el rol participante", a
   expect(
     within(table).queryByRole("columnheader", { name: "Área participante" }),
   ).toBeNull();
+});
+
+it("si faltan los datos del proyecto, permite reintentar sin inventar el título ni consultar el contenido", async () => {
+  const user = mountApp(
+    ["/projects/ausente/members"],
+    Array.from({ length: 500 }, (_, i) => project(String(i), "Proyecto " + i)),
+  );
+  const retry = await screen.findByRole("button", { name: "Reintentar" });
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "No se encontró el proyecto o no tienes acceso.",
+  );
+  expect(screen.queryByRole("heading")).toBeNull();
+  expect(screen.queryByRole("table")).toBeNull();
+  await user.click(retry);
+  expect(vi.mocked(apiModule.api).mock.calls.map(([key]) => key)).toEqual([
+    "projects",
+    "organizationProjects",
+    "organizationProjects",
+  ]);
 });

@@ -77,7 +77,7 @@ export function FirstSteps({
               <li>
                 Da acceso a las personas.{" "}
                 {role === "ADMIN" ? (
-                  <Link to={`${base}/members`}>Miembros</Link>
+                  <Link to={`${base}/members`}>Equipo y accesos</Link>
                 ) : (
                   <>
                     Solicita el acceso a la administración; consulta{" "}

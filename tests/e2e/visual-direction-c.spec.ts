@@ -565,7 +565,7 @@ test.describe("Direction C · shell and attention", () => {
         ).toHaveCount(0);
         for (const name of [
           "Invitaciones",
-          "Miembros",
+          "Equipo y accesos",
           "Importar cuestionario",
         ])
           await expect(

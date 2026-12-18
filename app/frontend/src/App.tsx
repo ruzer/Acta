@@ -90,9 +90,9 @@ const Administration = lazy(() =>
     default: module.Administration,
   })),
 );
-const Members = lazy(() =>
-  import("./pages/Administration").then((module) => ({
-    default: module.Members,
+const TeamAccess = lazy(() =>
+  import("./pages/TeamAccess").then((module) => ({
+    default: module.TeamAccess,
   })),
 );
 const Settings = lazy(() =>
@@ -437,7 +437,12 @@ function Session() {
             />
             <Route path="/projects/:projectId" element={<Participant />} />
             <Route path="/projects/:projectId/editor" element={<Editor />} />
-            <Route path="/projects/:projectId/members" element={<Members />} />
+            <Route
+              path="/projects/:projectId/members"
+              element={
+                <TeamAccess organizationAdmin={me.user.isOrganizationAdmin} />
+              }
+            />
             <Route
               path="*"
               element={
