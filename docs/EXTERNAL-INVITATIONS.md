@@ -69,6 +69,10 @@ no se convierte automáticamente en una pregunta condicional.
 4. Cuando la respuesta esté lista, pulsa **Enviar respuesta** y confirma.
    El envío se hace por pregunta, no por todo el cuestionario a la vez.
 5. Comprueba la confirmación **Respuesta enviada**.
+6. Pulsa **Todas las preguntas**. Mientras veas **Actualizando tu avance…**,
+   espera a que aparezca la lista. Si la consulta falla, pulsa **Reintentar**.
+   No tienes que enviar la respuesta otra vez. Si hay preguntas pendientes,
+   pulsa **Continuar**.
 
 Los cambios sin guardar no se conservan automáticamente. Una pérdida de conexión
 no equivale a un guardado confirmado. Si dos ventanas editan a la vez, Acta puede

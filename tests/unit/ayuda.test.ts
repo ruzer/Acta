@@ -256,6 +256,16 @@ it("el error de guardado en ayuda y guía explica la causa y conserva el texto s
   }
 });
 
+it("la ayuda indica cuándo esperar a que se actualice el avance", () => {
+  for (const path of [
+    "app/frontend/src/pages/Help.tsx",
+    "docs/EXTERNAL-INVITATIONS.md",
+    `${folder}/PREGUNTAS-FRECUENTES.md`,
+  ]) {
+    expect(read(path), path).toContain("Actualizando tu avance…");
+  }
+});
+
 it("la ayuda explica que Deshacer retira Por consultar, conserva el borrador y dura ocho segundos", () => {
   for (const path of [
     "app/frontend/src/pages/Help.tsx",
