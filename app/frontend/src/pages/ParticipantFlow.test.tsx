@@ -1,16 +1,30 @@
-import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { beforeAll, afterEach, expect, it, vi } from "vitest";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import {
+  createMemoryRouter,
+  RouterProvider,
+  MemoryRouter,
+} from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 import type {
   InvitationAccessView,
   ResponseView,
 } from "@requirements/contracts";
 import { ParticipantStatus, submittedSteps } from "./ParticipantFlow";
-import { InvitationHome } from "./InvitedResponse";
+import { openInvitation } from "../invitation-api";
+import { InvitedResponse, InvitationHome } from "./InvitedResponse";
 
-afterEach(cleanup);
+const request = vi.hoisted(() => vi.fn());
+vi.mock("../invitation-api", async (original) => ({
+  ...(await original<typeof import("../invitation-api")>()),
+  openInvitation: vi.fn(),
+  invitationClient: { request },
+}));
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
 const response = (
   review: ResponseView["reviewStatus"],
   revisions = 1,
@@ -211,4 +225,120 @@ it("al enviar todo, la carta se convierte en confirmación con «Qué sigue» re
   expect(
     screen.queryByRole("button", { name: /Comenzar|Continuar/ }),
   ).not.toBeInTheDocument();
+});
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute("open");
+  };
+});
+
+function pendingAccess() {
+  let resolve!: (value: InvitationAccessView) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<InvitationAccessView>((ok, fail) => {
+    resolve = ok;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
+
+async function returnToInvitation() {
+  const user = userEvent.setup();
+  const first = question({ id: "a", question: "¿Primera?" });
+  const second = question({ id: "b", question: "¿Segunda?" });
+  const initial = access([{ ...first, state: "DRAFT" }, second]);
+  const updated = access([{ ...first, hasSubmission: true }, second]);
+  const change = pendingAccess();
+  const back = pendingAccess();
+  vi.mocked(openInvitation).mockResolvedValue(initial);
+  const reads = [change.promise, back.promise];
+  const draft = {
+    answer: "Ejemplo",
+    comment: "",
+    example: "",
+    updatedAt: new Date().toISOString(),
+    evidence: [],
+  };
+  request.mockImplementation((key: string, id?: string) => {
+    switch (key) {
+      case "invitationAccess":
+        return reads.shift() ?? Promise.resolve(updated);
+      case "invitationResponseContext":
+        return Promise.resolve({
+          requirement: { required: true },
+          response: {
+            question: { ...(id === "a" ? first : second), type: "SHORT_TEXT" },
+            draft: id === "a" ? draft : null,
+            revisions: [],
+            lockVersion: 1,
+          },
+        });
+      case "invitationClarifications":
+        return Promise.resolve({ threads: [] });
+      case "invitationSubmit":
+        return Promise.resolve({
+          question: { ...first, type: "SHORT_TEXT" },
+          draft: null,
+          revisions: [{ ...draft, createdAt: draft.updatedAt }],
+          lockVersion: 2,
+        });
+      default:
+        throw new Error(key);
+    }
+  });
+  const router = createMemoryRouter([
+    { path: "/", element: <InvitedResponse /> },
+  ]);
+  render(<RouterProvider router={router} />);
+  await user.click(await screen.findByRole("button", { name: "Continuar" }));
+  await user.click(
+    await screen.findByRole("button", { name: "Enviar respuesta" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Confirmar envío" }));
+  await screen.findByRole("heading", { name: "Respuesta enviada" });
+  await user.click(screen.getByRole("button", { name: /Todas las preguntas/ }));
+  expect(reads).toHaveLength(0);
+  return { user, change, back, initial, updated };
+}
+
+it("no ofrece la pregunta anterior hasta saber cuál sigue", async () => {
+  const { user, change, back, initial, updated } = await returnToInvitation();
+  await act(async () => change.resolve(initial));
+  expect(
+    screen.queryByRole("button", { name: /^(Comenzar|Continuar)/ }),
+  ).toBeNull();
+  expect(screen.getByText("Actualizando tu avance…")).toBeVisible();
+  await act(async () => back.resolve(updated));
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  expect(
+    await screen.findByRole("heading", { name: "¿Segunda?" }),
+  ).toBeVisible();
+});
+
+it("una lectura anterior que llega al final no reemplaza el avance vigente", async () => {
+  const { user, change, back, initial, updated } = await returnToInvitation();
+  await act(async () => back.resolve(updated));
+  await act(async () => change.resolve(initial));
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  expect(
+    await screen.findByRole("heading", { name: "¿Segunda?" }),
+  ).toBeVisible();
+});
+
+it("si falla la última lectura permite reintentar sin abrir una pregunta anterior", async () => {
+  const { user, change, back, initial } = await returnToInvitation();
+  await act(async () => back.reject(new Error("Error de conexión")));
+  await act(async () => change.resolve(initial));
+  expect(
+    screen.queryByRole("button", { name: /^(Comenzar|Continuar)/ }),
+  ).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Reintentar" }));
+  await user.click(await screen.findByRole("button", { name: "Continuar" }));
+  expect(
+    await screen.findByRole("heading", { name: "¿Segunda?" }),
+  ).toBeVisible();
 });

@@ -124,6 +124,8 @@ export function SessionReceipt() {
   if (q.isPending) return <LoadingState />;
   if (q.error)
     return <ErrorState error={q.error} retry={() => void q.refetch()} />;
+  if (q.fetchStatus !== "idle")
+    return <p role="status">Actualizando tu avance…</p>;
   return <Receipt projectId={projectId} data={q.data} />;
 }
 function Receipt({

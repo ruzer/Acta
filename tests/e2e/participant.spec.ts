@@ -516,7 +516,33 @@ test("ocho tipos preservados, consulta y recibo honesto al terminar el tramo doc
   await page.getByRole("link", { name: "Continuar con pendientes" }).click();
   await expect(page).toHaveURL(new RegExp(ids[7] + "$"));
   await page.getByRole("radio", { name: "En línea", exact: true }).check();
-  await send(page);
+  const release = Promise.withResolvers<void>();
+  const pending = page.getByRole("link", { name: "Continuar con pendientes" });
+  let submitted = false,
+    reads = 0;
+  page.on("response", (response) => {
+    if (
+      response.url().endsWith(`/questions/${ids[7]}/response/submit`) &&
+      response.ok()
+    )
+      submitted = true;
+  });
+  await page.route(`**/api/v1/projects/${projectId}/my-work`, async (route) => {
+    // Tras el envío, retenemos la actualización del encabezado y dejamos pasar
+    // la lectura que decide a qué pantalla navegar.
+    if (submitted && ++reads !== 2) await release.promise;
+    await route.continue();
+  });
+  try {
+    await send(page);
+    await expect(page).toHaveURL(new RegExp("/receipt$"));
+    await expect(
+      page.getByRole("status").filter({ hasText: "Actualizando tu avance…" }),
+    ).toBeVisible();
+    await expect(pending).toHaveCount(0);
+  } finally {
+    release.resolve();
+  }
   await expect(
     page.getByRole("heading", { name: "Terminaste tus preguntas" }),
   ).toBeVisible();

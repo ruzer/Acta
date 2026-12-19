@@ -32,6 +32,8 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 - **Guardados simultáneos.** Cuando varias personas guardan borradores en el mismo proyecto, cada guardado espera su turno antes de pedir una conexión a la base de datos. Así se reducen los fallos en ráfagas. [Medición y límites](docs/RESOURCE-REFERENCE.md#ráfagas-de-50-guardados).
 
+- **Continuar después de enviar.** Al volver a la lista de una invitación o al terminar con una cuenta, Acta espera a que se actualice el avance para evitar que vuelvas a una pregunta ya enviada.
+
 ### Documentation
 
 - **Diseño de continuidad de invitaciones (propuesta sin aprobar).** Se documentan cambios controlados de preguntas, conservación de participación, renovación y cuenta opcional en [el diseño](docs/INVITATION-CONTINUITY-DESIGN.md). Refs #173. Sin cambios de producto.
