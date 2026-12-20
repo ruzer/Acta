@@ -53,14 +53,17 @@ export function argumentsForRehearsal(args) {
 }
 
 export const responseDeadlineMigration = "202611180001_response_due_at";
+export const invitationScopeMigration =
+  "202612200001_invitation_scope_extension";
 export function rehearsalBase(version) {
   assert.ok(
-    ["0.10.0", "0.11.0", "0.12.0"].includes(version),
-    "La base debe ser v0.10.0, v0.11.0 o v0.12.0 publicada.",
+    ["0.10.0", "0.11.0", "0.12.0", "0.12.1"].includes(version),
+    "La base debe ser v0.10.0, v0.11.0, v0.12.0 o v0.12.1 publicada.",
   );
+  const alreadyHasDeadline = version.startsWith("0.12.");
   return {
-    migrationCount: version === "0.12.0" ? 14 : 13,
-    alreadyHasDeadline: version === "0.12.0",
+    migrationCount: alreadyHasDeadline ? 14 : 13,
+    alreadyHasDeadline,
   };
 }
 export function verifyRehearsalMigrations(
@@ -84,15 +87,13 @@ export function verifyRehearsalMigrations(
     base.alreadyHasDeadline,
     "La migración de fecha límite no corresponde a la base.",
   );
+  assert.ok(!before.includes(invitationScopeMigration));
+  const expected = [...before, invitationScopeMigration];
+  if (!base.alreadyHasDeadline) expected.push(responseDeadlineMigration);
   assert.deepEqual(
     [...after].sort(),
-    (base.alreadyHasDeadline
-      ? [...before]
-      : [...before, responseDeadlineMigration]
-    ).sort(),
-    base.alreadyHasDeadline
-      ? "Desde v0.12.0 deben conservarse las 14 migraciones, sin nuevas."
-      : "Solo se admite la migración aditiva de fecha límite (13 → 14).",
+    expected.sort(),
+    "Deben conservarse las migraciones anteriores y aplicar solo las previstas hasta llegar a 15.",
   );
 }
 
@@ -268,11 +269,12 @@ async function run(options) {
       'SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name',
     ).split("\n");
   const snapshot = () => {
+    const { alreadyHasDeadline } = rehearsalBase(state.baseVersion);
     const hasDeadline =
       sql(
         "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='Project' AND column_name='responseDueAt'",
       ) === "1";
-    if (hasDeadline && state?.baseVersion !== "0.12.0")
+    if (hasDeadline && !alreadyHasDeadline)
       assert.equal(
         sql('SELECT count(*) FROM "Project" WHERE "responseDueAt" IS NOT NULL'),
         "0",
@@ -285,12 +287,12 @@ async function run(options) {
     for (const table of tables.filter((t) => !volatileTables.has(t))) {
       assert.match(table, /^[A-Za-z_][A-Za-z0-9_]*$/);
       const value =
-        table === "Project" && hasDeadline && state?.baseVersion !== "0.12.0"
+        table === "Project" && hasDeadline && !alreadyHasDeadline
           ? "(to_jsonb(t)-'responseDueAt')"
           : "to_jsonb(t)";
       const where =
-        table === "_prisma_migrations" && state?.baseVersion !== "0.12.0"
-          ? `WHERE migration_name <> '${responseDeadlineMigration}'`
+        table === "_prisma_migrations"
+          ? `WHERE migration_name <> '${invitationScopeMigration}'${alreadyHasDeadline ? "" : ` AND migration_name <> '${responseDeadlineMigration}'`}`
           : "";
       const result = sql(
         `SELECT encode(sha256(convert_to(${value}::text,'UTF8')),'hex') FROM "${table}" t ${where} ORDER BY 1`,

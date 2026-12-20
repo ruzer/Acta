@@ -432,6 +432,16 @@ export class ReviewReadService {
                   take: 1,
                   orderBy: { number: "desc" },
                 },
+                QuestionAssignment_question: {
+                  where: {
+                    active: true,
+                    member: {
+                      active: true,
+                      user: { invitationOnly: true, active: true },
+                    },
+                  },
+                  select: { member: { select: { userId: true } } },
+                },
                 Response_question: {
                   include: {
                     respondent: true,
@@ -478,20 +488,31 @@ export class ReviewReadService {
           ]);
         const items = await Promise.all(
           questions.map(async (q) => {
-            const revisions = q.Response_question.flatMap((r) =>
+            // El detalle conserva los envíos anteriores. La bandeja resume solo el alcance vigente.
+            const guests = new Set(
+              q.QuestionAssignment_question.map((a) => a.member.userId),
+            );
+            const visible = q.Response_question.filter(
+              (r) => !r.respondent.invitationOnly || guests.has(r.respondentId),
+            );
+            const response = {
+              questionId: q.id,
+              respondentId: { in: visible.map((r) => r.respondentId) },
+            };
+            const revisions = visible.flatMap((r) =>
               r.ResponseRevision_response.map((v) => ({ r, v })),
             );
             const openClarifications = await tx.clarificationThread.count({
               where: {
                 projectId: q.projectId,
                 status: { not: "CLOSED" },
-                revision: { response: { questionId: q.id } },
+                revision: { response },
               },
             });
             const lastMessage = await tx.clarificationMessage.findFirst({
               where: {
                 projectId: q.projectId,
-                thread: { revision: { response: { questionId: q.id } } },
+                thread: { revision: { response } },
               },
               orderBy: { createdAt: "desc" },
             });

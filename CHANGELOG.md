@@ -8,6 +8,8 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 ### Added
 
+- **Conservar una invitación al cambiar sus preguntas.** El servidor permite revisar y confirmar altas, retiros y reactivaciones sin cambiar el enlace ni perder las respuestas. El límite es de 500 preguntas distintas en toda la historia de la invitación. Requiere la migración de alcance. La interfaz llegará en la siguiente entrega.
+
 - **Buscar cuentas desde Miembros.** Quien administra un proyecto puede buscar personas de su institución por nombre o usuario y darles acceso sin crear otra cuenta. Si ya pertenecen al proyecto, Acta muestra el acceso actual antes de editarlo.
 
 - **Obligatoriedad por persona.** Las nuevas consultas para cuentas e invitaciones muestran por separado si la asignación exige responder y si la pregunta está marcada como obligatoria.
@@ -38,7 +40,7 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 ### Documentation
 
-- **Continuidad de invitaciones.** Se documentan los [contratos y el ensayo en PostgreSQL](docs/INVITATION-CONTINUITY-DESIGN.md) para cambiar preguntas sin perder respuestas. La función aún no está disponible. La vinculación con cuentas queda fuera. Refs #173.
+- **Continuidad de invitaciones.** Se documentan los [contratos y el ensayo en PostgreSQL](docs/INVITATION-CONTINUITY-DESIGN.md) para cambiar preguntas sin perder respuestas. La [guía de actualización](docs/PROJECT-ADMINISTRATION.md#actualizar-el-alcance-de-invitaciones) explica cuándo habilitar la edición. La vinculación con cuentas queda fuera. Refs #173.
 
 - **Diseño de Equipo y accesos.** [Decisiones implementadas](docs/TEAM-ACCESS-DESIGN.md) para distinguir equipo con cuenta e invitaciones por enlace, conservar permisos y mostrar el contexto del proyecto (#172).
 

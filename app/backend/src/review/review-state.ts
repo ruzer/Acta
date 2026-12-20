@@ -235,9 +235,15 @@ export async function recomputeReview(
   access: AccessService,
   actor: User,
   p: string,
+  invitationChanges?: string[],
 ) {
   const c = await coverage(tx, access, p);
-  const questions = await tx.question.findMany({ where: { projectId: p } });
+  const questions = await tx.question.findMany({
+    where: {
+      projectId: p,
+      ...(invitationChanges ? { id: { in: invitationChanges } } : {}),
+    },
+  });
   const [allValidations, conflicts, clarifications, dispositions] =
     await Promise.all([
       tx.validation.findMany({
@@ -263,7 +269,17 @@ export async function recomputeReview(
       tx.clarificationThread.findMany({
         where: { projectId: p, status: { not: "CLOSED" } },
         select: {
-          revision: { select: { response: { select: { questionId: true } } } },
+          revision: {
+            select: {
+              response: {
+                select: {
+                  questionId: true,
+                  respondentId: true,
+                  respondent: { select: { invitationOnly: true } },
+                },
+              },
+            },
+          },
         },
       }),
       tx.questionDisposition.findMany({
@@ -272,8 +288,18 @@ export async function recomputeReview(
       }),
     ]);
   const openConflicts = new Set(conflicts.map((x) => x.questionId));
+  // Una aclaración retirada sigue en el historial, pero ya no está pendiente.
   const openClarifications = new Set(
-    clarifications.map((x) => x.revision.response.questionId),
+    clarifications
+      .map((x) => x.revision.response)
+      .filter(
+        (r) =>
+          !r.respondent.invitationOnly ||
+          c.graphs
+            .get(r.respondentId)
+            ?.questions.some((q) => q.id === r.questionId),
+      )
+      .map((r) => r.questionId),
   );
   const notApplicable = new Set(dispositions.map((x) => x.questionId));
   const updates = new Map<ReviewStatus, string[]>();
@@ -281,7 +307,8 @@ export async function recomputeReview(
     const cv = questionCoverage(c, q.id);
     const validations = allValidations.filter((v) => v.questionId === q.id);
     let invalidated = false;
-    for (const v of validations) {
+    // Editar el alcance no invalida decisiones ni emite eventos de revisión.
+    for (const v of invitationChanges ? [] : validations) {
       const ids = [
         ...v.ValidationSource_validation.map((s) => s.responseRevisionId),
         ...v.ValidationMessage_validation.map(

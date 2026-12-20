@@ -3,6 +3,8 @@ export {
   responseCalendarDate,
   responseDueLabel,
 } from "./deadline.js";
+import * as invitationScope from "./invitation-scope.js";
+export { invitationScope };
 import { z } from "zod";
 import {
   assetCommandView,
@@ -1198,6 +1200,18 @@ export const contracts = {
     path: "/projects/:projectId/invitations",
     input: invitationCreateInput,
     output: invitationLinkView,
+  },
+  previewInvitationQuestions: {
+    method: "POST",
+    path: "/projects/:projectId/invitations/:id/questions/preview",
+    input: invitationScope.preview,
+    output: invitationScope.previewResult,
+  },
+  confirmInvitationQuestions: {
+    method: "POST",
+    path: "/projects/:projectId/invitations/:id/questions/confirm",
+    input: invitationScope.confirm,
+    output: invitationScope.confirmResult,
   },
   revokeInvitation: {
     method: "POST",

@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -12,10 +13,14 @@ import {
 import { z } from "zod";
 import * as C from "@requirements/contracts";
 import { ActorRequest, SchemaPipe } from "../common/http.js";
+import { InvitationScopeService } from "./invitation-scope.service.js";
 import { InvitationsService } from "./invitations.service.js";
 @Controller("projects/:projectId/invitations")
 export class InvitationsController {
-  constructor(private readonly service: InvitationsService) {}
+  constructor(
+    private readonly service: InvitationsService,
+    private readonly scope: InvitationScopeService,
+  ) {}
   @Get("policy") policy(
     @Req() r: ActorRequest,
     @Param("projectId", ParseUUIDPipe) p: string,
@@ -44,6 +49,32 @@ export class InvitationsController {
     @Body(new SchemaPipe(C.invitationCreateInput)) d: C.InvitationCreateInput,
   ) {
     return this.service.create(r, p, d);
+  }
+  @Post(":id/questions/preview")
+  @HttpCode(200)
+  previewQuestions(
+    @Req() r: ActorRequest,
+    @Param(new SchemaPipe(C.invitationScope.params))
+    route: z.infer<typeof C.invitationScope.params>,
+    @Body(new SchemaPipe(C.invitationScope.preview))
+    input: z.infer<typeof C.invitationScope.preview>,
+    @Query(new SchemaPipe(C.invitationScope.query))
+    _query: Record<string, never>,
+  ) {
+    return this.scope.preview(r.actor, route.projectId, route.id, input);
+  }
+  @Post(":id/questions/confirm")
+  @HttpCode(200)
+  confirmQuestions(
+    @Req() r: ActorRequest,
+    @Param(new SchemaPipe(C.invitationScope.params))
+    route: z.infer<typeof C.invitationScope.params>,
+    @Body(new SchemaPipe(C.invitationScope.confirm))
+    input: z.infer<typeof C.invitationScope.confirm>,
+    @Query(new SchemaPipe(C.invitationScope.query))
+    _query: Record<string, never>,
+  ) {
+    return this.scope.confirm(r.actor, route.projectId, route.id, input);
   }
   @Post(":id/revoke") revoke(
     @Req() r: ActorRequest,
