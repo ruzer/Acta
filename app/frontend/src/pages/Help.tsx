@@ -177,7 +177,10 @@ export const helpGuides: Record<Guide, { title: string; content: ReactNode }> =
           <p>
             Abre <strong>Más herramientas</strong> →{" "}
             <strong>Equipo y accesos</strong> o entra desde Administración →
-            Proyectos. Comprueba el nombre del proyecto.
+            Proyectos. Comprueba el nombre del proyecto. Si administras la
+            institución y el proyecto no aparece entre los primeros 500
+            proyectos, abre el enlace guardado de Equipo y accesos. Si no se
+            carga el nombre, pulsa Reintentar.
           </p>
           <p>
             En <strong>Equipo con cuenta</strong>, una cuenta institucional

@@ -180,9 +180,11 @@ function mountApp(
   vi.spyOn(apiModule, "api").mockImplementation((async (key: string) =>
     key === "organizationProjects"
       ? projects
-      : key === "usersPage" || key === "membersPage"
-        ? emptyPage
-        : []) as never);
+      : key === "organizationProject"
+        ? Promise.reject(new Error("Servicio no disponible"))
+        : key === "usersPage" || key === "membersPage"
+          ? emptyPage
+          : []) as never);
   render(
     <QueryClientProvider
       client={
@@ -399,6 +401,7 @@ it("si faltan los datos del proyecto, permite reintentar sin inventar el título
   expect(vi.mocked(apiModule.api).mock.calls.map(([key]) => key)).toEqual([
     "projects",
     "organizationProjects",
-    "organizationProjects",
+    "organizationProject",
+    "organizationProject",
   ]);
 });

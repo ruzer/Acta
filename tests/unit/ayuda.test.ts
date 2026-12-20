@@ -340,6 +340,7 @@ it("la ayuda de accesos explica la precarga, los cambios y la confirmación prop
     expect(text, path).toContain("Sin cambios");
     for (const label of [
       "Equipo y accesos",
+      "primeros 500 proyectos",
       "Equipo con cuenta",
       "Invitaciones por enlace",
       "Gestionar invitaciones",

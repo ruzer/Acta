@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  contracts,
   externalId,
   loginInput,
   questionInput,
@@ -25,6 +26,29 @@ const base = {
   responsibleAreaId: id,
   order: 1,
 };
+it("la consulta institucional individual solo admite identificador, nombre y estado", () => {
+  const route = contracts.organizationProject;
+  expect(route.method).toBe("GET");
+  expect(route.path).toBe("/administration/projects/:projectId");
+  const project = { id, name: "Proyecto ficticio", lifecycle: "ACTIVE" };
+  for (const lifecycle of ["ACTIVE", "ARCHIVED"])
+    expect(route.output.parse({ ...project, lifecycle })).toEqual({
+      ...project,
+      lifecycle,
+    });
+  for (const other of [
+    { id: "incorrecto" },
+    { name: null },
+    { lifecycle: "DRAFT" },
+    { myRole: "ADMIN" },
+    { description: "Detalle" },
+    { admins: [] },
+  ])
+    expect(route.output.safeParse({ ...project, ...other }).success).toBe(
+      false,
+    );
+});
+
 describe("Contratos e invariantes de 2B", () => {
   it("login solo acepta usuario y contraseña, nunca institución enviada por cliente", () => {
     const credentials = { username: "stakeholder", password: "example-only" };

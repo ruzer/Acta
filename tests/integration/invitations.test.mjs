@@ -552,6 +552,11 @@ test("HTTP exchange, private-route isolation, csrf/origin, no-store and independ
     401,
   );
   assert.equal((await http("/users", { session: s })).status, 401);
+  assert.equal(
+    (await http(`/administration/projects/${project.id}`, { session: s }))
+      .status,
+    401,
+  );
   // Enviar incluso la cookie de invitación válida no concede una sesión de cuenta.
   assert.equal(
     (

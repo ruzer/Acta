@@ -599,6 +599,11 @@ export const organizationProjectView = z.strictObject({
   adminCount: z.number().int().nonnegative(),
   memberCount: z.number().int().nonnegative(),
 });
+export const organizationProjectSummary = organizationProjectView.pick({
+  id: true,
+  name: true,
+  lifecycle: true,
+});
 export const sectionView = sectionInput.extend({ id });
 export const referenceView = referenceInput.extend({ id });
 export const questionView = questionInput.extend({
@@ -1548,6 +1553,11 @@ export const contracts = {
     method: "GET",
     path: "/administration/projects",
     output: z.array(organizationProjectView),
+  },
+  organizationProject: {
+    method: "GET",
+    path: "/administration/projects/:projectId",
+    output: organizationProjectSummary,
   },
   createProject: {
     method: "POST",

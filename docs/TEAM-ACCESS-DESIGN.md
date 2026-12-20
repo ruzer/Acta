@@ -1,11 +1,11 @@
 # Equipo y accesos
 
-**Decisiones 1–4 aprobadas el 18 de diciembre de 2026** para [#172](https://github.com/ruzer/Acta/issues/172). La decisión 2 tiene un caso pendiente. No se modifican permisos, contratos, dependencias ni migraciones.
+**Decisiones 1–4 aprobadas el 18 de diciembre de 2026** para [#172](https://github.com/ruzer/Acta/issues/172). Las cuatro decisiones están implementadas. La consulta individual del nombre es nueva. Se conservan los permisos y los listados, sin migraciones ni dependencias nuevas.
 
 ## Estado de las decisiones
 
 1. **Implementada.** Equipo con cuenta e Invitaciones por enlace tienen permisos independientes.
-2. **Parcial.** El encabezado conserva el nombre desde las dos entradas, al recargar y por enlace directo para los proyectos que devuelven las lecturas autorizadas. Falta resolver el caso fuera del listado institucional.
+2. **Implementada.** El encabezado conserva el nombre al entrar desde el proyecto o desde Administración, al recargar y al abrir un enlace directo, incluso fuera de los primeros 500 proyectos.
 3. **Implementada.** Se reutilizan búsqueda mínima, verificación por cuenta, lista paginada y edición. Crear cuenta abre el formulario institucional existente.
 4. **Implementada.** El enlace lleva a la gestión de invitaciones existente. No se implementó #173.
 
@@ -17,15 +17,25 @@ Se conserva `/projects/:projectId/members`. La pantalla `TeamAccess.tsx` usa los
 
 ## Nombre del proyecto fuera del listado
 
-`AdministrationService.projects` devuelve los proyectos con membresía activa. `organizationProjects` limita la consulta a 500 proyectos sin cursor ni filtro por identificador. Si quien administra la institución no pertenece al proyecto y este queda fuera de esa lista, ni la página de miembros ni los candidatos devuelven su nombre. Se muestra un error con Reintentar. El límite afecta a proyectos, no al número de personas que se pueden buscar.
+El listado institucional sigue limitado a 500 proyectos. En un enlace directo a Equipo y accesos, Acta busca primero el proyecto entre los propios. Si falta y la persona administra la institución, busca en el listado institucional. Solo si ambas consultas terminan correctamente y falta el proyecto en las dos, pide el nombre por identificador. Un fallo de la lista no equivale a una ausencia.
 
-**Contrato propuesto, pendiente de aprobación.** Añadir `GET /api/v1/administration/projects/:projectId` con identificador UUID y sin parámetros de consulta. Solo una cuenta activa de administración institucional de la misma institución. Respuesta 200 estricta con `id` (UUID), `name` (texto) y `lifecycle` (`ACTIVE` o `ARCHIVED`). Sin contenido ni personas. Devolver 400 para identificador inválido, 401 para sesión ausente, vencida o invitación por enlace, 403 para cuenta sin administración institucional y 404 para proyecto ajeno o inexistente.
+**Contrato implementado.** `GET /api/v1/administration/projects/:projectId` recibe un UUID en la ruta y no admite parámetros de consulta. Requiere administración institucional activa de la misma institución, incluso si la persona administra el proyecto.
 
-Publicar primero el servidor. Mantener sin cambios los listados y clientes actuales, sin migración. Consultar esa ruta solo ante la ausencia del proyecto en ambos listados autorizados. El permiso de invitaciones seguirá dependiendo exclusivamente del rol activo del proyecto. Probar el contrato y los errores, un proyecto 501 desde enlace y recarga, el modo de consulta de archivados, la ausencia de lecturas de contenido e invitaciones y que no se agreguen consultas para los proyectos ya visibles.
+| Resultado | Qué devuelve |
+| --- | --- |
+| 200 | Solo `id` (UUID), `name` (texto) y `lifecycle` (`ACTIVE` o `ARCHIVED`) |
+| 400 | Identificador inválido o parámetros de consulta |
+| 401 | Sin sesión, sesión vencida o invitación por enlace |
+| 403 | Cuenta sin administración institucional |
+| 404 | Proyecto de otra institución o inexistente, con el mismo mensaje |
+
+La consulta no crea membresías. En proyectos archivados se puede consultar el equipo, sin editarlo. El rol activo en el proyecto sigue determinando si se pueden gestionar invitaciones. Para recuperar el nombre no se consulta el cuestionario, las invitaciones ni las respuestas.
+
+**Actualización.** Instala primero el servidor y después la interfaz. El servidor nuevo mantiene los listados anteriores. Si la ruta individual no existe en un servidor anterior o falla, la pantalla muestra el aviso de proyecto no encontrado y **Reintentar**, sin inventar el título.
 
 ## Recorrido
 
-Desde Mis proyectos, abrir el proyecto y elegir «Equipo y accesos». Desde Administración → Proyectos, la acción homónima abre el mismo equipo, con retorno a Administración. Mantener las rutas existentes para enlaces guardados. Encabezado: «Equipo y accesos · Proyecto Aurora» (ejemplo ficticio), seguido por los dos apartados y explicación de su alcance. Resolver el nombre con datos ya autorizados de cada recorrido; no depender únicamente del estado de navegación. Si la carga falla, mostrar error y Reintentar; no inventar un nombre ni solicitar contenido del cuestionario para una administración que no pertenece al proyecto. Si las lecturas disponibles no bastan, presentar antes una decisión específica de contrato.
+Desde Mis proyectos, abrir el proyecto y elegir «Equipo y accesos». Desde Administración → Proyectos, la acción homónima abre el mismo equipo, con retorno a Administración. Mantener las rutas existentes para enlaces guardados. Encabezado: «Equipo y accesos · Proyecto Aurora» (ejemplo ficticio), seguido por los dos apartados y explicación de su alcance. Resolver el nombre con datos ya autorizados de cada recorrido; no depender únicamente del estado de navegación. Si la carga falla, mostrar error y Reintentar; no inventar un nombre ni solicitar contenido del cuestionario para una administración que no pertenece al proyecto.
 
 «Equipo con cuenta» lista solo miembros ordinarios de este proyecto, activos e inactivos. Una cuenta institucional es una identidad reutilizable; su rol y área aquí no alteran otros proyectos. Ejemplo: Ana administra Aurora, Bruno participa en Aurora y analiza Horizonte. Agregarlo a Aurora conserva su identidad y su acceso a Horizonte.
 
