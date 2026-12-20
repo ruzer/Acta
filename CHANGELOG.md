@@ -38,7 +38,7 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 ### Documentation
 
-- **Diseño de continuidad de invitaciones (propuesta sin aprobar).** Se documentan cambios controlados de preguntas, conservación de participación, renovación y cuenta opcional en [el diseño](docs/INVITATION-CONTINUITY-DESIGN.md). Refs #173. Sin cambios de producto.
+- **Continuidad de invitaciones.** Se documentan los [contratos y el ensayo en PostgreSQL](docs/INVITATION-CONTINUITY-DESIGN.md) para cambiar preguntas sin perder respuestas. La función aún no está disponible. La vinculación con cuentas queda fuera. Refs #173.
 
 - **Diseño de Equipo y accesos.** [Decisiones implementadas](docs/TEAM-ACCESS-DESIGN.md) para distinguir equipo con cuenta e invitaciones por enlace, conservar permisos y mostrar el contexto del proyecto (#172).
 
