@@ -222,6 +222,8 @@ Aplica a: Administración del proyecto y de la institución.
 
 Abre **Más herramientas** → **Equipo y accesos** dentro del proyecto. Si administras la institución, también puedes entrar por **Administración** → **Proyectos** → **Equipo y accesos**. Comprueba el nombre del proyecto en el título.
 
+Si administras la institución y el proyecto no aparece entre los primeros 500 proyectos, abre el enlace guardado de **Equipo y accesos**. Si no se carga el nombre, pulsa **Reintentar**. Este enlace no da acceso a las respuestas ni a las invitaciones.
+
 En **Equipo con cuenta**, una cuenta institucional sirve para distintos proyectos. Ana puede responder en Aurora y analizar en Horizonte. Cambiar su rol en Aurora conserva su acceso a Horizonte. Solo la administración institucional puede usar **Crear cuenta**. Si falta una cuenta, pídele que la cree.
 
 En **Invitaciones por enlace**, pulsa **Gestionar invitaciones** para dar acceso a preguntas concretas sin cuenta ordinaria ni contraseña. Este apartado solo aparece si administras o analizas el proyecto. La administración institucional por sí sola no da acceso a las invitaciones, respuestas, evidencias ni decisiones.

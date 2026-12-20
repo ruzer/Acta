@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { login } from "./login-helper";
 import { command } from "./fixtures/workbench";
 import { draftProject } from "./fixtures/constant-use";
@@ -8,10 +8,7 @@ import { checkedPage } from "./fixtures/page-checks";
 const evidence =
   process.env.ACTA_DIRECTION_C_EVIDENCE_DIR ?? "test-results/design-evidence";
 
-test("Administración sin pertenecer al proyecto conserva el nombre al recargar y solo consulta el equipo", async ({
-  page,
-  browser,
-}) => {
+async function projectAndAdministrator(page: Page) {
   await login(page, "admin");
   const suffix = randomUUID().slice(0, 8);
   const project = await command<{ id: string; name: string }>(
@@ -26,6 +23,14 @@ test("Administración sin pertenecer al proyecto conserva el nombre al recargar 
     temporaryPassword: process.env.DEMO_PASSWORD!,
     isOrganizationAdmin: true,
   });
+  return { project, username };
+}
+
+test("Administración sin pertenecer al proyecto conserva el nombre al recargar y solo consulta el equipo", async ({
+  page,
+  browser,
+}) => {
+  const { project, username } = await projectAndAdministrator(page);
   const context = await browser.newContext();
   try {
     const actor = await context.newPage();
@@ -33,7 +38,10 @@ test("Administración sin pertenecer al proyecto conserva el nombre al recargar 
     const requests: string[] = [];
     actor.on("request", (r) => {
       const pathname = new URL(r.url()).pathname;
-      if (pathname.startsWith(`/api/v1/projects/${project.id}/`))
+      if (
+        pathname.startsWith(`/api/v1/projects/${project.id}/`) ||
+        pathname.startsWith("/api/v1/administration/projects/")
+      )
         requests.push(pathname);
     });
     await actor.goto("/admin");
@@ -79,8 +87,117 @@ test("Administración sin pertenecer al proyecto conserva el nombre al recargar 
     await expect(title).toHaveCount(0);
     const retry = actor.getByRole("button", { name: "Reintentar" });
     await expect(retry).toBeVisible();
+    expect(
+      requests.filter((p) => p.includes("/administration/projects/")),
+    ).toHaveLength(0);
     await retry.click();
     await expect(title).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("Proyecto 501 por enlace y recarga, sin acceso a contenido, incluso con servidor anterior", async ({
+  page,
+  browser,
+}) => {
+  const { project, username } = await projectAndAdministrator(page);
+  const context = await browser.newContext();
+  try {
+    const actor = await context.newPage();
+    await login(actor, username, { temporary: true });
+    const directory = "/api/v1/administration/projects";
+    const summary = directory + "/" + project.id;
+    const path = `/projects/${project.id}/members`;
+    const members = `/api/v1/projects/${project.id}/members/page?limit=500`;
+    const calls: string[] = [];
+    actor.on("request", (request) => {
+      const url = new URL(request.url());
+      if (
+        url.pathname.startsWith("/api/v1/projects/") ||
+        url.pathname.startsWith(directory)
+      )
+        calls.push(url.pathname + url.search);
+    });
+    // Simular únicamente el recorte sin llenar la instalación compartida.
+    // La posición 501 real en PostgreSQL se prueba en project-visibility.
+    await actor.route("**" + directory, async (route) => {
+      const response = await route.fetch();
+      const row = (await response.json()).find(
+        (p: { id: string }) => p.id === project.id,
+      );
+      expect(row).toBeDefined();
+      await route.fulfill({
+        response,
+        json: Array.from({ length: 500 }, (_, i) => ({
+          ...row,
+          id: randomUUID(),
+          name: "Anterior " + i,
+          externalId: "P-" + i,
+        })),
+      });
+    });
+    const title = actor.getByRole("heading", {
+      level: 1,
+      name: "Equipo y accesos · " + project.name,
+    });
+    const table = actor.getByRole("table", { name: "Acceso al proyecto" });
+    for (const action of ["abrir", "recargar"]) {
+      calls.length = 0;
+      if (action === "abrir") await actor.goto(path);
+      else await actor.reload();
+      await expect(title).toBeFocused();
+      await expect(table).toBeVisible();
+      await expect(
+        actor.getByRole("link", { name: "Gestionar invitaciones" }),
+      ).toHaveCount(0);
+      await expect(
+        actor.getByRole("heading", { name: "Agregar persona existente" }),
+      ).toBeVisible();
+      expect(calls).toEqual([directory, summary, members]);
+    }
+    calls.length = 0;
+    // No existe un comando de archivo en la aplicación de prueba.
+    await actor.route(
+      "**" + summary,
+      async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...(await response.json()), lifecycle: "ARCHIVED" },
+        });
+      },
+      { times: 1 },
+    );
+    await actor.reload();
+    await expect(title).toBeVisible();
+    await expect(actor.getByText(/El proyecto está archivado/)).toBeVisible();
+    await expect(table).toBeVisible();
+    await expect(
+      actor.getByRole("button", { name: /Editar acceso|Guardar acceso/ }),
+    ).toHaveCount(0);
+    await expect(
+      actor.getByRole("link", { name: "Gestionar invitaciones" }),
+    ).toHaveCount(0);
+
+    expect(calls).toEqual([directory, summary, members]);
+    calls.length = 0;
+    await actor.route(
+      "**" + summary,
+      (route) => route.fulfill({ status: 404, body: "Not Found" }),
+      { times: 1 },
+    );
+    await actor.reload();
+    await expect(actor.getByRole("alert")).toContainText(
+      "No se encontró el proyecto o no tienes acceso.",
+    );
+    await expect(title).toHaveCount(0);
+    await expect(table).toHaveCount(0);
+    expect(calls).toEqual([directory, summary]);
+    await actor.getByRole("button", { name: "Reintentar" }).click();
+    await expect(title).toBeVisible();
+    await expect(table).toBeVisible();
+    expect(calls).toEqual([directory, summary, summary, members]);
   } finally {
     await context.close();
   }
@@ -101,7 +218,7 @@ test("El rol de proyecto determina los apartados y evita lecturas sin permiso", 
       actor.on("request", (r) => {
         const pathname = new URL(r.url()).pathname;
         if (
-          /\/(members\/page|member-candidates|administration\/projects|users\/page|invitations|areas)$/.test(
+          /\/(members\/page|member-candidates|administration\/projects(?:\/[^/]+)?|users\/page|invitations|areas)$/.test(
             pathname,
           )
         )
@@ -139,6 +256,11 @@ test("El acceso con asignaciones activas se conserva y un proyecto archivado sol
   await login(page, "admin");
   const { project } = await draftProject(page);
   const path = `/projects/${project.id}/members`;
+  const institutionalReads: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname.startsWith("/api/v1/administration/projects"))
+      institutionalReads.push(r.method());
+  });
   await page.goto(path);
   await expect(
     page.getByRole("link", { name: "Gestionar invitaciones" }),
@@ -171,6 +293,7 @@ test("El acceso con asignaciones activas se conserva y un proyecto archivado sol
   await page.reload();
   await expect(page.getByText(/El proyecto está archivado/)).toBeVisible();
   await expect(page.getByRole("table")).toContainText("stakeholder");
+  expect(institutionalReads).toEqual([]);
   await expect(
     page.getByRole("button", { name: /Editar acceso|Guardar acceso/ }),
   ).toHaveCount(0);

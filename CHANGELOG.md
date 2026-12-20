@@ -34,11 +34,13 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 - **Continuar después de enviar.** Al volver a la lista de una invitación o al terminar con una cuenta, Acta espera a que se actualice el avance para evitar que vuelvas a una pregunta ya enviada.
 
+- **Nombre del proyecto en Equipo y accesos.** Si administras la institución, el enlace directo y la recarga también muestran el nombre de los proyectos que quedan fuera de los primeros 500. [Actualiza primero el servidor](docs/TEAM-ACCESS-DESIGN.md#nombre-del-proyecto-fuera-del-listado).
+
 ### Documentation
 
 - **Diseño de continuidad de invitaciones (propuesta sin aprobar).** Se documentan cambios controlados de preguntas, conservación de participación, renovación y cuenta opcional en [el diseño](docs/INVITATION-CONTINUITY-DESIGN.md). Refs #173. Sin cambios de producto.
 
-- **Diseño de Equipo y accesos.** [Propuesta sin aprobar](docs/TEAM-ACCESS-DESIGN.md) para distinguir equipo con cuenta e invitaciones por enlace, conservar permisos y mostrar el contexto del proyecto (Refs #172). Sin implementación.
+- **Diseño de Equipo y accesos.** [Decisiones implementadas](docs/TEAM-ACCESS-DESIGN.md) para distinguir equipo con cuenta e invitaciones por enlace, conservar permisos y mostrar el contexto del proyecto (#172).
 
 - **Capacidad de autoguardado.** La [guía de instalación](docs/SELF-HOSTING.md#cuántas-personas-pueden-escribir-a-la-vez) muestra cuánto tardaron en guardarse los borradores de 10, 25 y 50 personas durante cinco minutos y qué ocurrió al repartirlas entre dos proyectos.
 

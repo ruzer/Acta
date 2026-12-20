@@ -25,23 +25,32 @@ export function TeamAccess({
     retryOnMount: false,
   });
   const own = mine.data?.find((p) => p.id === projectId);
+  const needsDirectory = organizationAdmin && mine.isSuccess && !own;
   const directory = useQuery({
     queryKey: ["organization-projects"],
     queryFn: () => api("organizationProjects"),
-    enabled: organizationAdmin && mine.isSuccess && !own,
+    enabled: needsDirectory,
     retry: false,
   });
-  const institutional = organizationAdmin
+  const institutional = needsDirectory
     ? directory.data?.find((p) => p.id === projectId)
     : undefined;
-  const source = organizationAdmin && !own && !mine.error ? directory : mine;
-  if (mine.isPending || source.isPending) return <LoadingState />;
-  const project = own ?? institutional;
+  const needsName = needsDirectory && directory.isSuccess && !institutional;
+  const summary = useQuery({
+    queryKey: ["organization-project", projectId],
+    queryFn: () => api("organizationProject", { projectId }),
+    enabled: needsName,
+    retry: false,
+  });
+  const source = needsName ? summary : needsDirectory ? directory : mine;
+  if (source.isPending) return <LoadingState />;
+  const project =
+    own ?? institutional ?? (needsName ? summary.data : undefined);
   if (source.error || !project)
     return (
       <Alert error>
         <p>
-          {source.error?.message ??
+          {(!needsName && source.error?.message) ||
             "No se encontró el proyecto o no tienes acceso."}
         </p>
         <Button tone="secondary" onClick={() => void source.refetch()}>

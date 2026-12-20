@@ -11,6 +11,7 @@ import { z } from "zod";
 import {
   areaInput,
   areaUpdateInput,
+  organizationProjectSummary,
   organizationProjectView,
   areaView,
   createUserInput,
@@ -384,6 +385,15 @@ export class AdministrationService {
         memberCount: p.ProjectMember_project.length,
       });
     });
+  }
+  async organizationProject(actor: User, projectId: string) {
+    await this.access.organizationAdmin(this.db, actor);
+    const project = await this.db.project.findFirst({
+      where: { id: projectId, organizationId: actor.organizationId },
+      select: { id: true, name: true, lifecycle: true },
+    });
+    if (!project) throw new NotFoundException("No se encontró el proyecto.");
+    return serialize(organizationProjectSummary, project);
   }
   async createProject(req: CommandContext, d: z.infer<typeof projectInput>) {
     return this.db.$transaction(async (tx) => {

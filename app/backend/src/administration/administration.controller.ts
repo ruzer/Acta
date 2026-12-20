@@ -94,6 +94,13 @@ export class AdministrationController {
   @Get("administration/projects") organizationProjects(@Req() r: ActorRequest) {
     return this.service.organizationProjects(r.actor);
   }
+  @Get("administration/projects/:projectId") organizationProject(
+    @Req() r: ActorRequest,
+    @Param("projectId", ParseUUIDPipe) projectId: string,
+    @Query(new SchemaPipe(z.strictObject({}))) _query: Record<string, never>,
+  ) {
+    return this.service.organizationProject(r.actor, projectId);
+  }
   @Post("areas/:id") updateArea(
     @Req() r: ActorRequest,
     @Param("id", ParseUUIDPipe) id: string,

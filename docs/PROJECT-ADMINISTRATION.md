@@ -24,7 +24,7 @@ Todo acceso al contenido de un proyecto exige **acceso activo** a él; la admini
 - **Mis proyectos**: los proyectos donde tengo acceso. Sin cambios.
 - **Administración → Proyectos**: hasta 500 proyectos de la institución, con estado (activo o archivado), quién los administra («Sin administrador activo» cuando no hay ninguno), el rol propio o «Sin acceso» y las acciones **Equipo y accesos** y, solo si participo, **Abrir**. Es solo metadatos: `GET /administration/projects` (solo administración de la institución) no devuelve contenido.
 - **Unirse es explícito**: para trabajar en un proyecto ajeno, la administración se agrega como miembro en «Equipo y accesos»; queda en la bitácora (`PROJECT_MEMBER_CHANGED`). Ver el proyecto en la lista no concede nada.
-- El título muestra el nombre al abrir un enlace guardado o recargar. Si no perteneces al proyecto y este queda fuera de los 500 del listado institucional, Acta no puede recuperar su nombre. Verás un aviso y **Reintentar**. [Límite y propuesta](TEAM-ACCESS-DESIGN.md#nombre-del-proyecto-fuera-del-listado).
+- Si administras la institución, puedes abrir un enlace guardado de **Equipo y accesos** aunque el proyecto quede fuera de los primeros 500 proyectos. Comprueba el nombre en el título. Si la consulta falla, pulsa **Reintentar**. En un proyecto archivado solo puedes consultar el equipo. [Cómo se recupera el nombre](TEAM-ACCESS-DESIGN.md#nombre-del-proyecto-fuera-del-listado).
 
 ## ¿Hace falta SUPERADMIN? No
 
@@ -97,7 +97,9 @@ Si el proyecto tiene más de 500 miembros, en **Asignar participantes**, **Agreg
 
 ### Compatibilidad al actualizar
 
-Actualiza el servidor antes que la interfaz o junto con ella. Las nuevas lecturas son `GET /api/v1/users/page` y `GET /api/v1/projects/:projectId/members/page`. Para incorporar cuentas se necesita además `GET /api/v1/projects/:projectId/member-candidates`. Las rutas anteriores siguen devolviendo arreglos con un máximo de 500 filas y los mismos permisos. Los clientes anteriores conservan ese límite. El editor actualizado consulta `GET /api/v1/projects/:projectId/questionnaire/members/page` cuando el cuestionario trae 500 miembros. Solo Administración del proyecto y Analista pueden consultar esas páginas. La búsqueda se limita a miembros del proyecto y excluye invitaciones por enlace. Consulta el [diseño aprobado](MEMBER-DIRECTORY-DESIGN.md) para ver los filtros y el orden.
+Actualiza primero el servidor y después la interfaz. Para proyectos que faltan en ambos listados, la interfaz necesita `GET /api/v1/administration/projects/:projectId`. Un servidor anterior no podrá mostrar el nombre en ese caso. La consulta solo devuelve identificador, nombre y estado, sin conceder acceso al contenido ni a las invitaciones.
+
+Las lecturas de personas son `GET /api/v1/users/page` y `GET /api/v1/projects/:projectId/members/page`. Para incorporar cuentas se necesita además `GET /api/v1/projects/:projectId/member-candidates`. Las rutas anteriores siguen devolviendo arreglos con un máximo de 500 filas y los mismos permisos. Los clientes anteriores conservan ese límite. El editor actualizado consulta `GET /api/v1/projects/:projectId/questionnaire/members/page` cuando el cuestionario trae 500 miembros. Solo Administración del proyecto y Analista pueden consultar esas páginas. La búsqueda se limita a miembros del proyecto y excluye invitaciones por enlace. Consulta el [diseño aprobado](MEMBER-DIRECTORY-DESIGN.md) para ver los filtros y el orden.
 
 ### Privacidad de la búsqueda
 

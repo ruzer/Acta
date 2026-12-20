@@ -265,6 +265,35 @@ test("listing a project opens none of its content: questionnaire, decisions, his
   );
 });
 
+test("administración puede consultar el nombre sin pertenecer al proyecto y sin revelar proyectos ajenos", async () => {
+  const path = `/administration/projects/${secret.id}`;
+  const result = await request(path, { session: admin2 });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data, {
+    id: secret.id,
+    name: secret.name,
+    lifecycle: "ACTIVE",
+  });
+  assert.equal((await request(path)).status, 401);
+  for (const session of [analyst, stakeholder, viewer])
+    assert.equal((await request(path, { session })).status, 403);
+  for (const suffix of ["invalido", secret.id + "?extra=1"])
+    assert.equal(
+      (await request("/administration/projects/" + suffix, { session: admin2 }))
+        .status,
+      400,
+    );
+  const unavailable = [];
+  for (const id of [foreign.id, randomUUID()]) {
+    const { status, data } = await request("/administration/projects/" + id, {
+      session: admin2,
+    });
+    assert.equal(status, 404);
+    unavailable.push({ code: data.code, message: data.message });
+  }
+  assert.deepEqual(unavailable[0], unavailable[1]);
+});
+
 test("everyone who is not organization administration is refused, members or not", async () => {
   for (const session of [analyst, stakeholder, viewer]) {
     assert.equal((await listing(session)).status, 403);
@@ -362,6 +391,14 @@ test("project administration can manage members without reading the institutiona
     active: true,
   });
   assert.equal(viewer.user.isOrganizationAdmin, false);
+  assert.equal(
+    (
+      await request(`/administration/projects/${project.id}`, {
+        session: viewer,
+      })
+    ).status,
+    403,
+  );
   assert.equal((await request("/users", { session: viewer })).status, 403);
   assert.equal(
     (await request(`/projects/${project.id}/members`, { session: viewer }))
@@ -576,6 +613,14 @@ test("archived projects are listed and their membership is protected", async () 
   const row = (await listing(admin2)).data.find(
     (p) => p.externalId === "SHARED",
   );
+  assert.deepEqual(
+    (
+      await request(`/administration/projects/${shared.id}`, {
+        session: admin2,
+      })
+    ).data,
+    { id: shared.id, name: shared.name, lifecycle: "ARCHIVED" },
+  );
   assert.equal(row.lifecycle, "ARCHIVED");
   const add = await request(`/projects/${shared.id}/members`, {
     session: admin2,
@@ -649,8 +694,44 @@ test("a deactivated administrator loses the listing with the rest of their acces
     where: { id: temp.id },
     data: { mustChangePassword: false },
   });
+  const expired = await login("admin3");
+  await db.session.updateMany({
+    where: { userId: temp.id },
+    data: { expiresAt: new Date(Date.now() - 1000) },
+  });
+  const path = `/administration/projects/${secret.id}`;
+  assert.equal((await request(path, { session: expired })).status, 401);
   const session = await login("admin3");
   assert.equal((await listing(session)).status, 200);
   await ok(`/users/${temp.id}/set-active`, { active: false }, admin2);
   assert.ok([401, 403].includes((await listing(session)).status));
+  assert.equal((await request(path, { session })).status, 401);
+});
+
+test("el proyecto 501 se resuelve sin ampliar el listado ni crear una membresía", async () => {
+  const organizationId = (
+    await db.user.findUniqueOrThrow({ where: { id: admin2.user.id } })
+  ).organizationId;
+  const data = Array.from({ length: 501 }, (_, index) => ({
+    organizationId,
+    name: "000-" + String(index).padStart(3, "0"),
+    externalId: "NAME-" + index,
+  }));
+  await db.project.createMany({ data });
+  const project = await db.project.findFirstOrThrow({
+    where: { organizationId, externalId: "NAME-500" },
+  });
+  const list = await listing(admin2);
+  assert.equal(list.data.length, 500);
+  assert.equal(list.data.at(-1).name, "000-499");
+  const response = await request(`/administration/projects/${project.id}`, {
+    session: admin2,
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.data, {
+    id: project.id,
+    name: "000-500",
+    lifecycle: "ACTIVE",
+  });
+  assert.deepEqual(await members(project.id), []);
 });
