@@ -5,6 +5,7 @@ import {
   compareSnapshots,
   verifyRehearsalMigrations,
   responseDeadlineMigration,
+  invitationScopeMigration,
 } from "../../scripts/upgrade-rehearsal.mjs";
 
 const args = [
@@ -82,16 +83,19 @@ describe("integridad del contenido persistido", () => {
   });
 });
 
-it("admite solo la migración de fecha límite y conserva las trece previas", () => {
+it("admite solo las migraciones de fecha límite y alcance y conserva las trece previas", () => {
   const original = Array.from({ length: 13 }, (_, i) => `migration-${i}`);
   expect(() =>
     verifyRehearsalMigrations(original, [
       ...original,
       responseDeadlineMigration,
+      invitationScopeMigration,
     ]),
   ).not.toThrow();
   for (const after of [
     original,
+    [...original, responseDeadlineMigration],
+    [...original, invitationScopeMigration],
     [...original, "unexpected"],
     [...original.slice(1), responseDeadlineMigration],
     [...original, responseDeadlineMigration, "extra"],
@@ -99,26 +103,36 @@ it("admite solo la migración de fecha límite y conserva las trece previas", ()
     expect(() => verifyRehearsalMigrations(original, after)).toThrow();
 });
 
-describe("actualización sin migraciones desde v0.12.0", () => {
+describe("actualización de invitaciones desde v0.12.x", () => {
   const original = [
     ...Array.from({ length: 13 }, (_, i) => `migration-${i}`),
     responseDeadlineMigration,
   ];
-  it("conserva exactamente las catorce migraciones", () => {
-    expect(rehearsalBase("0.12.0")).toEqual({
-      migrationCount: 14,
-      alreadyHasDeadline: true,
-    });
-    expect(() =>
-      verifyRehearsalMigrations(original, [...original].reverse(), "0.12.0"),
-    ).not.toThrow();
-  });
-  it.each([
-    original.slice(1),
-    [...original, "extra"],
-    [...original.slice(0, -1), "replacement"],
-    [...original.slice(0, -1), original[0]],
-  ])("rechaza pérdida, adición, sustitución o duplicado", (after) => {
+  it.each(["0.12.0", "0.12.1"])(
+    "solo agrega el alcance a las 14 de %s",
+    (version) => {
+      expect(rehearsalBase(version)).toEqual({
+        migrationCount: 14,
+        alreadyHasDeadline: true,
+      });
+      expect(() =>
+        verifyRehearsalMigrations(
+          original,
+          [...original, invitationScopeMigration].reverse(),
+          version,
+        ),
+      ).not.toThrow();
+    },
+  );
+  it.each(
+    [
+      original,
+      [...original.slice(1), invitationScopeMigration],
+      [...original, "extra", invitationScopeMigration],
+      [...original.slice(0, -1), "replacement", invitationScopeMigration],
+      [...original.slice(0, -1), original[0], invitationScopeMigration],
+    ].map((after) => ({ after })),
+  )("rechaza pérdida, adición, sustitución o duplicado", ({ after }) => {
     expect(() =>
       verifyRehearsalMigrations(original, after, "0.12.0"),
     ).toThrow();
@@ -139,11 +153,15 @@ describe("actualización sin migraciones desde v0.12.0", () => {
     "conserva la ruta histórica de %s",
     (version) => {
       expect(() =>
-        verifyRehearsalMigrations(original.slice(0, -1), original, version),
+        verifyRehearsalMigrations(
+          original.slice(0, -1),
+          [...original, invitationScopeMigration],
+          version,
+        ),
       ).not.toThrow();
     },
   );
-  it.each(["0.12.1", "0.13.0", "unknown"])(
+  it.each(["0.12.2", "0.13.0", "unknown"])(
     "rechaza bases no autorizadas: %s",
     (version) => {
       expect(() => rehearsalBase(version)).toThrow();

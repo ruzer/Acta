@@ -106,3 +106,25 @@ Las lecturas de personas son `GET /api/v1/users/page` y `GET /api/v1/projects/:p
 Quien administra un proyecto puede encontrar nombres y usuarios de otras áreas de su institución. El límite de 60 consultas por minuto por cuenta se aplica a la búsqueda de candidatos para dar acceso, sumando proyectos, modos y páginas. No se aplica a la lista de miembros del editor. Reduce las consultas masivas, aunque permite descubrir nombres con búsquedas sucesivas. La tabla interna `InvitationRateBucket` cuenta también estas consultas con claves separadas y sin guardar el texto. La bitácora registra los cambios de acceso. No guarda búsquedas ni resultados.
 
 Antes de habilitar la búsqueda, revisa el registro de accesos de nginx y de cualquier proxy o herramienta de monitoreo. Excluye los parámetros de la ruta de candidatos. La dirección completa incluye lo que se escribió y un registro predeterminado podría conservarlo. Compruébalo con un nombre ficticio.
+
+## Actualizar el alcance de invitaciones
+
+Esta entrega incorpora la operación en el servidor. **Mantén la edición deshabilitada** hasta instalar la migración, el servidor y la interfaz compatible. La pantalla llegará en otra entrega.
+
+1. Detén las escrituras. [Respalda y verifica](BACKUP-RESTORE.md) la base y los archivos. Conserva la configuración de la versión anterior.
+2. Comprueba que las transacciones del servidor usan `READ COMMITTED`. Aplica la migración `202612200001_invitation_scope_extension`. Desde v0.12.1 se pasa de 14 a 15 migraciones. Verifica que ninguna quede pendiente.
+3. Actualiza el servidor. Comprueba en una copia que solo las asignaciones activas cuentan para el avance y que las retiradas siguen en el historial de revisión.
+4. Cuando esté disponible, instala la interfaz compatible. Solo entonces habilita la edición.
+
+Para volver atrás, detén las escrituras y restaura el respaldo verificado y los archivos en un destino nuevo con la versión anterior. Comprueba los datos antes de redirigir el acceso. Si hubo actividad posterior, conserva también ese estado y acuerda cómo conciliarlo. No borres el historial ni uses el servidor anterior sobre una base con retiros nuevos.
+
+### Operación del servidor
+
+Solo Administración y Analista con acceso activo al proyecto pueden cambiar las preguntas de una invitación sin cuenta. Administrar la institución no basta. Ambas solicitudes usan la sesión de cuenta y la protección habitual contra solicitudes ajenas.
+
+- `POST /api/v1/projects/:projectId/invitations/:id/questions/preview` recibe la versión esperada y dos listas de preguntas, altas y retiros. Devuelve los cambios previstos, los totales y una huella. Indica si hay borrador o envío sin mostrar el contenido.
+- `POST /api/v1/projects/:projectId/invitations/:id/questions/confirm` recibe la misma selección, la huella y un identificador de solicitud. El servidor vuelve a comprobar todo antes de guardar. Repetir la misma solicitud devuelve el mismo recibo. Si cambió la selección o se reutiliza el identificador con otros datos, responde 409 sin guardar. Vuelve a revisar los cambios.
+
+El enlace y la persona se conservan. Una pregunta nueva toma la obligatoriedad de su última revisión publicada. Reactivar recupera la asignación original. Incluye las preguntas de las que dependan las elegidas. El límite histórico es de 500 distintas. Retirar no libera lugares. La persona pierde acceso a lo retirado en la siguiente solicitud, incluso con una pestaña abierta. Puede quedarse sin preguntas activas sin que figure como entrega completa.
+
+Preparar cambios en una invitación vencida no la renueva. Una revocada no admite cambios. Consulta los [campos, errores y reglas de confirmación](INVITATION-CONTINUITY-DESIGN.md#contrato-final-para-revisión).

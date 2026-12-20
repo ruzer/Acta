@@ -19,6 +19,15 @@ const include = {
   questions: { orderBy: { questionId: "asc" as const } },
   respondent: {
     include: {
+      ProjectMember_user: {
+        select: {
+          projectId: true,
+          QuestionAssignment_member: {
+            where: { active: true },
+            select: { questionId: true },
+          },
+        },
+      },
       Response_respondent: {
         include: {
           ResponseDraft_response: true,
@@ -35,8 +44,18 @@ type FullInvitation = Prisma.ResponseInvitationGetPayload<{
   include: typeof include;
 }>;
 function present(i: FullInvitation) {
+  const member = i.respondent.ProjectMember_user.find(
+    (m) => m.projectId === i.projectId,
+  );
+  const active = new Set(
+    member?.QuestionAssignment_member.map((a) => a.questionId),
+  );
+  const questionIds = i.questions
+    .map((q) => q.questionId)
+    .filter((id) => active.has(id));
+  const visible = new Set(questionIds);
   const responses = i.respondent.Response_respondent.filter((r) =>
-    i.questions.some((q) => q.questionId === r.questionId),
+    visible.has(r.questionId),
   );
   const submitted = responses.filter(
     (r) => r.ResponseRevision_response.length > 0,
@@ -53,7 +72,7 @@ function present(i: FullInvitation) {
         : {}),
     },
     nonNominal: i.nonNominal,
-    questionIds: i.questions.map((q) => q.questionId),
+    questionIds,
     areaId: i.areaId,
     allowEvidence: i.allowEvidence,
     createdAt: i.createdAt.toISOString(),
@@ -62,14 +81,14 @@ function present(i: FullInvitation) {
     firstOpenedAt: i.firstOpenedAt?.toISOString() ?? null,
     lockVersion: i.lockVersion,
     submitted,
-    total: i.questions.length,
+    total: questionIds.length,
     status: i.revokedAt
       ? "REVOKED"
       : i.expiresAt <= new Date()
         ? "EXPIRED"
         : draft
           ? "DRAFT"
-          : submitted === i.questions.length
+          : submitted > 0 && submitted === questionIds.length
             ? "SUBMITTED"
             : submitted
               ? "PARTIALLY_SUBMITTED"
@@ -355,6 +374,9 @@ export class InvitationsService {
     id: string,
     expectedVersion: number,
   ) {
+    // Renovar y revocar toman los mismos bloqueos que editar el alcance:
+    // primero el proyecto (mutate), después la invitación y al final las sesiones.
+    await tx.$queryRaw`SELECT id FROM "ResponseInvitation" WHERE id=${id}::uuid AND "projectId"=${projectId}::uuid FOR UPDATE`;
     const i = await tx.responseInvitation.findFirst({
       where: { id, projectId },
       include,

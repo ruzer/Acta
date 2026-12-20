@@ -79,3 +79,72 @@ describe("external invitation authoritative contracts", () => {
     expect(contracts.saveDraft.path.startsWith("/projects/")).toBe(true);
   });
 });
+
+describe("alcance de una invitación", () => {
+  const ids = Array.from({ length: 501 }, () => randomUUID()).sort();
+  const input = {
+    expectedVersion: 0,
+    addQuestionIds: ids.slice(0, 500),
+    removeQuestionIds: [],
+  };
+  const receipt = {
+    invitationId: randomUUID(),
+    requestId: randomUUID(),
+    lockVersion: 1,
+    counts: { activeBefore: 0, activeAfter: 500, historicalAfter: 500 },
+  };
+  const {
+    previewInvitationQuestions: preview,
+    confirmInvitationQuestions: confirm,
+  } = contracts;
+  it("admite 500 cambios y normaliza identificadores y orden antes de calcular la huella", () => {
+    expect(
+      preview.input.parse({
+        ...input,
+        addQuestionIds: input.addQuestionIds
+          .map((id) => id.toUpperCase())
+          .reverse(),
+      }),
+    ).toEqual(input);
+    expect(
+      confirm.input.parse({
+        ...input,
+        requestId: receipt.requestId.toUpperCase(),
+        previewHash: "a".repeat(64),
+      }).requestId,
+    ).toBe(receipt.requestId);
+  });
+  it("valida el límite conjunto, la versión y la huella", () => {
+    for (const invalid of [
+      { removeQuestionIds: [ids[500]] },
+      { expectedVersion: -1 },
+      { expectedVersion: 2147483648 },
+      { expectedVersion: 1.1 },
+      { requestId: randomUUID() },
+    ])
+      expect(preview.input.safeParse({ ...input, ...invalid }).success).toBe(
+        false,
+      );
+    for (const previewHash of ["0".repeat(63), "A".repeat(64), "x".repeat(64)])
+      expect(
+        confirm.input.safeParse({
+          ...input,
+          requestId: receipt.requestId,
+          previewHash,
+        }).success,
+      ).toBe(false);
+  });
+  it("el recibo se limita a la versión, los identificadores y las cantidades", () => {
+    expect(confirm.output.parse(receipt)).toEqual(receipt);
+    expect(
+      confirm.output.safeParse({ ...receipt, url: "https://example.invalid/" })
+        .success,
+    ).toBe(false);
+    expect(
+      confirm.output.safeParse({
+        ...receipt,
+        counts: { ...receipt.counts, historicalAfter: 501 },
+      }).success,
+    ).toBe(false);
+  });
+});

@@ -321,6 +321,7 @@ test("capability cannot access other question/project, forged principal or accou
       },
     }),
   );
+  await manager.revoke(context(analyst), project.id, link.invitation.id, 0);
   await assert.rejects(() =>
     db.invitationQuestion.create({
       data: {
@@ -1269,6 +1270,752 @@ test("one invitation keeps several answers and MATRIX validation independent of 
   });
 });
 
+async function scopeService() {
+  const { InvitationScopeService } =
+    await import("../../app/backend/dist/invitations/invitation-scope.service.js");
+  return app.get(InvitationScopeService);
+}
+const change = (
+  expectedVersion,
+  addQuestionIds = [],
+  removeQuestionIds = [],
+) => ({
+  expectedVersion,
+  addQuestionIds: [...addQuestionIds].sort(),
+  removeQuestionIds: [...removeQuestionIds].sort(),
+});
+async function prepareChange(id, input) {
+  const scope = await scopeService();
+  const preview = await scope.preview(analyst, project.id, id, input);
+  const command = {
+    ...input,
+    previewHash: preview.previewHash,
+    requestId: randomUUID(),
+  };
+  return {
+    preview,
+    command,
+    confirm: () => scope.confirm(analyst, project.id, id, command),
+  };
+}
+async function pdfBytes() {
+  const { PDFDocument } = await import("pdf-lib");
+  const pdf = await PDFDocument.create();
+  pdf.addPage().drawText("Ejemplo");
+  return Buffer.from(await pdf.save());
+}
+const statusIs = (status) => (error) => error.status === status;
+const summary = async (id) =>
+  (await manager.list(analyst, project.id, 1)).items.find(
+    (row) => row.id === id,
+  );
+async function fixtureQuestions(n) {
+  const ids = Array.from({ length: n }, () => randomUUID());
+  const projectId = project.id;
+  await db.$transaction(async (tx) => {
+    await tx.question.createMany({
+      data: ids.map((id, i) => ({
+        id,
+        projectId,
+        sectionId: question.sectionId,
+        externalId: "ALC-" + n + "-" + i,
+        responsibleAreaId: area.id,
+        priority: question.priority,
+        order: 6000 + n * 10 + i,
+      })),
+    });
+    await tx.questionRevision.createMany({
+      data: ids.map((questionId, i) => ({
+        projectId,
+        questionId,
+        number: 1,
+        title: "Ejemplo " + i,
+        question: "Pregunta " + i,
+        type: "SHORT_TEXT",
+        required: i % 2 === 0,
+        createdById: analyst.id,
+        snapshot: question.QuestionRevision_questionRecord[0].snapshot,
+      })),
+    });
+    await tx.question.updateMany({
+      where: { id: { in: ids } },
+      data: { publication: "PUBLISHED", publishedRevisionNumber: 1 },
+    });
+  });
+  return ids;
+}
+
+test("al ampliar de 30 a 60 se conserva el historial y la siguiente petición respeta las bajas", async () => {
+  const ids = await fixtureQuestions(60),
+    [q, draft, empty] = ids,
+    p = project.id;
+  const link = await create({ questionIds: ids.slice(0, 30) }),
+    id = link.invitation.id;
+  const session = await httpEnter(link),
+    guest = await enter(link);
+  const path = "/invitations/access/questions/" + q;
+  const work = async () =>
+    (await http("/invitations/access", { session })).body.work;
+  const save = (questionId) =>
+    responses.save(context(guest.actor), p, questionId, {
+      ...blank,
+      answer: "Texto de prueba",
+      expectedVersion: 0,
+      requestId: randomUUID(),
+    });
+  await save(q);
+  await save(draft);
+  const bytes = await pdfBytes();
+  const file = await responses.stage(
+    context(guest.actor),
+    p,
+    q,
+    { requestId: randomUUID(), originalName: "ejemplo.pdf" },
+    bytes,
+  );
+  const attached = await responses.attachment(
+    context(guest.actor),
+    p,
+    q,
+    { requestId: randomUUID(), expectedVersion: 1, evidenceId: file.id },
+    false,
+  );
+  const sent = await responses.submit(context(guest.actor), p, q, {
+    requestId: randomUUID(),
+    expectedVersion: attached.lockVersion,
+  });
+  const { ReviewService } =
+    await import("../../app/backend/dist/review/review.service.js");
+  await app
+    .get(ReviewService)
+    .request(context(analyst), p, q, {
+      requestId: randomUUID(),
+      expectedVersion: (await review.detail(analyst, p, q)).lockVersion,
+      responseRevisionId: sent.revisions[0].id,
+      body: "¿Puedes precisarlo?",
+    });
+  const history = async () => ({
+    responses: await db.response.findMany({
+      where: { respondentId: guest.actor.id },
+      orderBy: { id: "asc" },
+      include: {
+        ResponseDraft_response: true,
+        ResponseRevision_response: true,
+      },
+    }),
+    evidence: await db.evidence.findUniqueOrThrow({ where: { id: file.id } }),
+    thread: await db.clarificationThread.findFirstOrThrow({
+      where: { responseRevisionId: sent.revisions[0].id },
+      include: { ClarificationMessage_thread: true },
+    }),
+  });
+  const prior = await history();
+  const details = await review.personal(guest.actor, p, q);
+  const added = await prepareChange(id, change(0, ids.slice(30)));
+  assert.deepEqual(added.preview.counts, {
+    activeBefore: 30,
+    activeAfter: 60,
+    historicalAfter: 60,
+  });
+  assert.equal(added.preview.added.filter((row) => row.required).length, 15);
+  assert.equal((await work()).progress.total, 30);
+  const [receipt, retry] = await Promise.all([
+    added.confirm(),
+    added.confirm(),
+  ]);
+  assert.deepEqual(receipt, retry);
+  assert.equal((await work()).progress.total, 60);
+  assert.deepEqual(await history(), prior);
+  const events = await db.auditEvent.findMany({
+    where: { requestId: added.command.requestId },
+  });
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0].result, receipt);
+  assert.equal(events[0].action, "INVITATION_QUESTIONS_CHANGED");
+  assert.equal(events[0].after.questions.length, 30);
+  for (const text of [
+    token(link),
+    link.invitation.label,
+    "Texto de prueba",
+    "ejemplo.pdf",
+    "¿Puedes precisarlo?",
+  ])
+    assert.ok(!JSON.stringify(events).includes(text));
+  const scope = await scopeService();
+  await assert.rejects(
+    scope.confirm(analyst, p, id, {
+      ...added.command,
+      addQuestionIds: [empty],
+    }),
+    statusIs(409),
+  );
+  const assignment = () =>
+    db.questionAssignment.findFirstOrThrow({
+      where: { questionId: q, member: { userId: guest.actor.id } },
+    });
+  const original = await assignment();
+  const remove = await prepareChange(id, change(1, [], ids));
+  assert.equal(
+    remove.preview.removed.find((r) => r.questionId === q).hasSubmission,
+    true,
+  );
+  assert.equal(
+    remove.preview.removed.find((r) => r.questionId === draft).hasDraft,
+    true,
+  );
+  await remove.confirm();
+  assert.deepEqual(await added.confirm(), receipt);
+  const visible = await summary(id);
+  assert.equal(visible.status, "OPENED");
+  assert.deepEqual(visible.questionIds, []);
+  assert.equal(visible.total, 0);
+  assert.equal(visible.submitted, 0);
+  assert.equal((await work()).progress.total, 0);
+  const thread = details.threads[0];
+  const command = {
+    requestId: randomUUID(),
+    expectedVersion: sent.lockVersion,
+  };
+  for (const [suffix, method, body] of [
+    ["", "GET"],
+    ["/response-context", "GET"],
+    ["/clarifications", "GET"],
+    [
+      "/clarifications/reply",
+      "POST",
+      {
+        ...command,
+        threadId: thread.id,
+        expectedThreadVersion: thread.lockVersion,
+        expectedVersion: details.lockVersion,
+        body: "Prueba",
+      },
+    ],
+    ["/draft", "PUT", { ...blank, ...command, answer: "No guardar" }],
+    ["/submit", "POST", command],
+    ["/evidence/attach", "POST", { ...command, evidenceId: file.id }],
+    ["/evidence/remove", "POST", { ...command, evidenceId: file.id }],
+  ]) {
+    const r = await http(path + suffix, { session, method, body });
+    assert.equal(r.status, 404, suffix + " " + r.body.message);
+  }
+  const headers = {
+    Origin: origin,
+    Cookie: session.cookie,
+    "X-CSRF-Token": session.csrf,
+    "X-Invitation-Id": id,
+  };
+  const upload = await fetch(origin + "/api/v1" + path + "/evidence", {
+    method: "POST",
+    headers: {
+      ...headers,
+      "Content-Type": "application/octet-stream",
+      "X-Evidence-Metadata": encodeURIComponent(
+        JSON.stringify({ requestId: randomUUID(), originalName: "nuevo.pdf" }),
+      ),
+    },
+    body: bytes,
+  });
+  assert.equal(upload.status, 404);
+  const download = () =>
+    fetch(
+      origin + "/api/v1/invitations/access/evidence/" + file.id + "/download",
+      { headers },
+    );
+  assert.equal((await download()).status, 404);
+  const reviewed = await review.detail(analyst, p, q);
+  assert.equal(
+    reviewed.submissions.find((s) => s.id === sent.revisions[0].id).current,
+    false,
+  );
+  assert.equal(reviewed.participants.length, 0);
+  assert.equal(reviewed.status, "NOT_REVIEWED");
+  const inbox = async () =>
+    (
+      await review.inbox(analyst, {
+        projectId: p,
+        sectionId: question.sectionId,
+        page: 1,
+        pageSize: 100,
+      })
+    ).items.find((row) => row.questionId === q);
+  const hidden = await inbox();
+  assert.equal(hidden.openClarifications, 0);
+  assert.equal(hidden.hasEvidence, false);
+  assert.deepEqual(hidden.respondents, []);
+  const { readParticipation } =
+    await import("../../app/backend/dist/visibility/participation.js");
+  const counts = async () =>
+    (await readParticipation(db, p)).find(
+      (r) => r.memberId === original.projectMemberId,
+    );
+  assert.equal((await counts()).assigned, 0);
+  assert.equal((await counts()).sent, 0);
+  assert.deepEqual(await history(), prior);
+  const restore = await prepareChange(id, change(2, [q, draft, empty]));
+  assert.equal(restore.preview.reactivated.length, 3);
+  assert.equal(restore.preview.counts.historicalAfter, 60);
+  await restore.confirm();
+  assert.equal((await assignment()).id, original.id);
+  assert.equal((await assignment()).required, original.required);
+  assert.deepEqual(await history(), prior);
+  assert.equal((await work()).progress.total, 3);
+  assert.equal((await summary(id)).submitted, 1);
+  assert.equal((await counts()).assigned, 3);
+  assert.equal((await counts()).sent, 1);
+  assert.equal(
+    (await review.detail(analyst, p, q)).status,
+    "CLARIFICATION_REQUIRED",
+  );
+  assert.equal((await inbox()).openClarifications, 1);
+  assert.deepEqual(Buffer.from(await (await download()).arrayBuffer()), bytes);
+  assert.equal(
+    (await review.personal(guest.actor, p, q)).threads[0].id,
+    thread.id,
+  );
+});
+
+test("cupo histórico, dos confirmaciones y dos inserciones directas compiten por el último lugar", async () => {
+  const ids = await fixtureQuestions(502);
+  const role =
+    await db.$queryRaw`SELECT current_user AS name,rolsuper FROM pg_roles WHERE rolname=current_user`;
+  assert.deepEqual(role, [{ name: "requirements_app", rolsuper: false }]);
+  for (const direct of [false, true]) {
+    const {
+      invitation: { id },
+    } = await create({ questionIds: ids.slice(0, 499) });
+    const contenders = ids.slice(499, 501);
+    const commands = await Promise.all(
+      contenders.map((q) => prepareChange(id, change(0, [q]))),
+    );
+    const results = await Promise.allSettled(
+      direct
+        ? contenders.map((questionId) =>
+            db.invitationQuestion.create({
+              data: { projectId: project.id, invitationId: id, questionId },
+            }),
+          )
+        : commands.map((c) => c.confirm()),
+    );
+    const rejected = results.filter((r) => r.status === "rejected");
+    assert.equal(rejected.length, 1);
+    if (direct) assert.match(rejected[0].reason.message, /500/);
+    else assert.equal(rejected[0].reason.status, 409);
+    assert.equal(
+      await db.invitationQuestion.count({ where: { invitationId: id } }),
+      500,
+    );
+    if (!direct) {
+      await (await prepareChange(id, change(1, [], [ids[0]]))).confirm();
+      await assert.rejects(
+        prepareChange(id, change(2, [ids[501]])),
+        /Quedan 0/,
+      );
+      const back = await prepareChange(id, change(2, [ids[0]]));
+      assert.deepEqual((await back.confirm()).counts, {
+        activeBefore: 499,
+        activeAfter: 500,
+        historicalAfter: 500,
+      });
+    }
+  }
+});
+
+test("las dos rutas exigen cuenta gestora del proyecto y rechazan parámetros adicionales", async () => {
+  const scope = await scopeService(),
+    link = await create(),
+    id = link.invitation.id,
+    p = project.id;
+  const delta = change(0, [otherQuestion.id]);
+  const { command } = await prepareChange(id, delta);
+  const login = await http("/auth/login", {
+    method: "POST",
+    body: { username: "analyst", password },
+  });
+  assert.equal(login.status, 201);
+  const user = {
+    cookie: login.headers.get("set-cookie").split(";")[0],
+    csrf: login.body.csrfToken,
+  };
+  const guest = await httpEnter(link);
+  const nonMember = await db.user.create({
+    data: {
+      organizationId: admin.organizationId,
+      username: "solo.admin",
+      displayName: "Administración sin proyecto",
+      isOrganizationAdmin: true,
+      mustChangePassword: false,
+    },
+  });
+  const org = await db.organization.create({
+    data: { code: randomUUID(), name: "Ejemplo aislado" },
+  });
+  const outsider = await db.user.create({
+    data: {
+      organizationId: org.id,
+      username: "otra.cuenta",
+      displayName: "Otra persona",
+      mustChangePassword: false,
+    },
+  });
+  for (const [route, body] of [
+    ["preview", delta],
+    ["confirm", command],
+  ]) {
+    const path = `/projects/${p}/invitations/${id}/questions/${route}`;
+    const options = { method: "POST", session: user, body };
+    for (const session of [undefined, guest])
+      assert.equal((await http(path, { ...options, session })).status, 401);
+    assert.equal(
+      (await http(path, { ...options, csrf: "incorrecto" })).status,
+      403,
+    );
+    assert.equal((await http(path + "?extra=1", options)).status, 400);
+    assert.equal(
+      (await http(path.replace(id, "invalido"), options)).status,
+      400,
+    );
+    for (const invalid of [
+      { extra: true },
+      { addQuestionIds: [] },
+      { removeQuestionIds: [otherQuestion.id] },
+      { addQuestionIds: [otherQuestion.id, otherQuestion.id.toUpperCase()] },
+      { addQuestionIds: Array.from({ length: 501 }, () => randomUUID()) },
+    ]) {
+      assert.equal(
+        (await http(path, { ...options, body: { ...body, ...invalid } }))
+          .status,
+        400,
+      );
+    }
+    for (const [actor, status] of [
+      [participant, 403],
+      [nonMember, 404],
+      [outsider, 404],
+    ])
+      await assert.rejects(scope[route](actor, p, id, body), statusIs(status));
+    await assert.rejects(
+      scope[route](analyst, otherProject.id, id, body),
+      statusIs(404),
+    );
+    await assert.rejects(
+      scope[route](analyst, p, id, { ...body, addQuestionIds: [randomUUID()] }),
+      statusIs(404),
+    );
+    await db.project.update({
+      where: { id: p },
+      data: { lifecycle: "ARCHIVED" },
+    });
+    try {
+      await assert.rejects(scope[route](analyst, p, id, body), statusIs(409));
+    } finally {
+      await db.project.update({
+        where: { id: p },
+        data: { lifecycle: "ACTIVE" },
+      });
+    }
+    const r = await http(path, options);
+    assert.equal(r.status, 200, r.body.message);
+    assert.ok(!("url" in r.body));
+    if (route === "preview")
+      assert.equal(r.body.previewHash, command.previewHash);
+    else assert.deepEqual((await http(path, options)).body, r.body);
+  }
+});
+
+test("la selección final conserva las dependencias y la obligación de cada asignación", async () => {
+  const { parentQuestionId: parent, childQuestionId: child } =
+    await db.questionCondition.findFirstOrThrow({
+      where: { projectId: project.id },
+    });
+  const link = await create({ questionIds: [parent] }),
+    id = link.invitation.id;
+  await assert.rejects(
+    prepareChange(id, change(0, [child], [parent])),
+    /Incluye la pregunta/,
+  );
+  await assert.rejects(prepareChange(id, change(0, [parent])), statusIs(409));
+  await assert.rejects(
+    prepareChange(id, change(0, [], [child])),
+    statusIs(409),
+  );
+  await (await prepareChange(id, change(0, [child]))).confirm();
+  await assert.rejects(
+    prepareChange(id, change(1, [], [parent])),
+    /Incluye la pregunta/,
+  );
+  await (await prepareChange(id, change(1, [], [parent, child]))).confirm();
+  const respondentId = (
+    await db.responseInvitation.findUniqueOrThrow({ where: { id } })
+  ).respondentId;
+  const row = await db.questionAssignment.findFirstOrThrow({
+    where: { questionId: parent, member: { userId: respondentId } },
+  });
+  // Simula una asignación anterior con una elección distinta al valor de la pregunta.
+  await db.questionAssignment.update({
+    where: { id: row.id },
+    data: { required: !row.required },
+  });
+  const again = await prepareChange(id, change(2, [parent]));
+  assert.equal(again.preview.reactivated[0].required, !row.required);
+  await again.confirm();
+  assert.equal(
+    (await db.questionAssignment.findUniqueOrThrow({ where: { id: row.id } }))
+      .required,
+    !row.required,
+  );
+});
+
+test("una respuesta posterior anula la vista previa y el retiro no renueva ni revierte revocaciones", async () => {
+  const link = await create(),
+    id = link.invitation.id;
+  const guest = await enter(link);
+  const stale = await prepareChange(id, change(0, [], [question.id]));
+  await responses.save(context(guest.actor), project.id, question.id, {
+    ...blank,
+    answer: "Prueba",
+    expectedVersion: 0,
+    requestId: randomUUID(),
+  });
+  await assert.rejects(stale.confirm(), statusIs(409));
+  assert.equal(
+    await db.auditEvent.count({
+      where: { requestId: stale.command.requestId },
+    }),
+    0,
+  );
+  assert.equal((await summary(id)).lockVersion, 0);
+  await db.responseInvitation.update({
+    where: { id },
+    data: { expiresAt: new Date(Date.now() + 50) },
+  });
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  await (await prepareChange(id, change(0, [], [question.id]))).confirm();
+  assert.equal((await summary(id)).status, "EXPIRED");
+  await unavailable(() => responses.get(guest.actor, project.id, question.id));
+  const pending = await prepareChange(id, change(1, [question.id]));
+  await manager.revoke(context(analyst), project.id, id, 1);
+  await assert.rejects(pending.confirm(), statusIs(409));
+  await assert.rejects(
+    prepareChange(id, change(2, [question.id])),
+    statusIs(409),
+  );
+  assert.equal((await summary(id)).status, "REVOKED");
+});
+
+test("el bloqueo de proyecto precede al de invitación y solo se confirma con READ COMMITTED", async () => {
+  const { AccessService } =
+    await import("../../app/backend/dist/administration/access.service.js");
+  const { InvitationScopeService } =
+    await import("../../app/backend/dist/invitations/invitation-scope.service.js");
+  const id = (await create()).invitation.id,
+    p = project.id;
+  const remove = await prepareChange(id, change(0, [], [question.id]));
+  const alternate = new AccessService({
+    $transaction: (fn, opts) =>
+      db.$transaction(fn, { ...opts, isolationLevel: "RepeatableRead" }),
+  });
+  const other = new InvitationScopeService(db, alternate);
+  await assert.rejects(
+    other.confirm(analyst, p, id, remove.command),
+    statusIs(409),
+  );
+  assert.equal((await summary(id)).total, 1);
+  assert.equal(
+    await db.auditEvent.count({
+      where: { requestId: remove.command.requestId },
+    }),
+    0,
+  );
+  const observed = await access.mutate(
+    analyst,
+    p,
+    ["ADMIN", "ANALYST"],
+    async (tx) => {
+      const [row] =
+        await tx.$queryRaw`SELECT current_setting('transaction_isolation') AS level`;
+      await owner.query("BEGIN");
+      try {
+        await owner.query(
+          'SELECT id FROM "ResponseInvitation" WHERE id=$1 FOR UPDATE NOWAIT',
+          [id],
+        );
+        await assert.rejects(
+          owner.query(
+            'SELECT id FROM "Project" WHERE id=$1 FOR UPDATE NOWAIT',
+            [p],
+          ),
+          (e) => e.code === "55P03",
+        );
+      } finally {
+        await owner.query("ROLLBACK");
+      }
+      return row.level;
+    },
+  );
+  assert.equal(observed, "read committed");
+  await remove.confirm();
+  assert.equal((await summary(id)).status, "PENDING");
+});
+
+test("retirar durante la carga deja un objeto sin fila y la conciliación conserva los vinculados", async (t) => {
+  const link = await create(),
+    guest = await enter(link),
+    bytes = await pdfBytes();
+  const { STORAGE } =
+    await import("../../app/backend/dist/responses/storage.js");
+  const storage = app.get(STORAGE);
+  const upload = () =>
+    responses.stage(
+      context(guest.actor),
+      project.id,
+      question.id,
+      { requestId: randomUUID(), originalName: "prueba.pdf" },
+      bytes,
+    );
+  await responses.save(context(guest.actor), project.id, question.id, {
+    ...blank,
+    answer: "Prueba",
+    expectedVersion: 0,
+    requestId: randomUUID(),
+  });
+  const file = await upload();
+  await responses.attachment(
+    context(guest.actor),
+    project.id,
+    question.id,
+    { requestId: randomUUID(), expectedVersion: 1, evidenceId: file.id },
+    false,
+  );
+  const linked = await db.evidence.findUniqueOrThrow({
+    where: { id: file.id },
+  });
+  const remove = await prepareChange(
+    link.invitation.id,
+    change(0, [], [question.id]),
+  );
+  let orphan;
+  const put = storage.put.bind(storage);
+  const inFlight = t.mock.method(storage, "put", async (data) => {
+    orphan = await put(data);
+    await remove.confirm();
+    return orphan;
+  });
+  try {
+    await assert.rejects(upload(), statusIs(404));
+  } finally {
+    inFlight.mock.restore();
+  }
+  assert.ok(orphan);
+  assert.equal(await db.evidence.count({ where: { storageKey: orphan } }), 0);
+  assert.deepEqual(await storage.read(orphan), bytes);
+  await responses.reconcile(new Date(Date.now() + 25 * 3600000));
+  await assert.rejects(storage.read(orphan));
+  assert.deepEqual(await storage.read(linked.storageKey), bytes);
+});
+async function raceScopeChanges({
+  scope,
+  manager,
+  responses,
+  analyst,
+  project,
+  create,
+  enter,
+  ids,
+  bytes,
+  iterations,
+}) {
+  const p = project.id;
+  const wins = { submit: 0, attach: 0, renew: 0, revoke: 0 };
+  for (let i = 0; i < iterations; i++) {
+    const link = await create({ questionIds: ids });
+    const id = link.invitation.id;
+    const { actor } = await enter(link);
+    for (const q of ids.slice(0, 2))
+      await responses.save(context(actor), p, q, {
+        ...blank,
+        answer: "Ejemplo ficticio",
+        expectedVersion: 0,
+        requestId: randomUUID(),
+      });
+    const file = await responses.stage(
+      context(actor),
+      p,
+      ids[1],
+      { requestId: randomUUID(), originalName: "anexo.pdf" },
+      bytes,
+    );
+    let expectedVersion = 0;
+    for (const [index, kind] of Object.keys(wins).entries()) {
+      const q = ids[index];
+      const delta = {
+        expectedVersion,
+        addQuestionIds: [],
+        removeQuestionIds: [q],
+      };
+      const { previewHash } = await scope.preview(analyst, p, id, delta);
+      const remove = () =>
+        scope.confirm(analyst, p, id, {
+          ...delta,
+          previewHash,
+          requestId: randomUUID(),
+        });
+      const other = {
+        submit: () =>
+          responses.submit(context(actor), p, q, {
+            requestId: randomUUID(),
+            expectedVersion: 1,
+          }),
+        attach: () =>
+          responses.attachment(
+            context(actor),
+            p,
+            q,
+            {
+              requestId: randomUUID(),
+              expectedVersion: 1,
+              evidenceId: file.id,
+            },
+            false,
+          ),
+        renew: () =>
+          manager.renew(context(analyst), p, id, { expectedVersion }),
+        revoke: () => manager.revoke(context(analyst), p, id, expectedVersion),
+      }[kind];
+      const order = i % 2 ? [remove, other] : [other, remove];
+      const outcomes = await Promise.allSettled(order.map((f) => f()));
+      const [withdraw, operation] = i % 2 ? outcomes : outcomes.reverse();
+      for (const r of outcomes)
+        if (r.status === "rejected" && ![404, 409].includes(r.reason.status))
+          throw r.reason;
+      if (withdraw.status === "fulfilled") {
+        wins[kind]++;
+        assert.equal(operation.reason?.status, index < 2 ? 404 : 409);
+      } else {
+        assert.equal(operation.status, "fulfilled");
+        assert.equal(withdraw.reason.status, 409);
+      }
+      if (withdraw.status === "fulfilled" || index >= 2) expectedVersion++;
+    }
+  }
+  return wins;
+}
+
+test("retiro concurrente contra envío, adjunto, renovación y revocación", async () => {
+  const ids = await fixtureQuestions(4);
+  await raceScopeChanges({
+    scope: await scopeService(),
+    manager,
+    responses,
+    analyst,
+    project,
+    create,
+    enter,
+    ids,
+    bytes: await pdfBytes(),
+    iterations: process.env.ACTA_SCOPE_STRESS === "true" ? 200 : 2,
+  });
+});
 test("invited writes roll back on audit/storage failure, reconcile orphans and survive application restart", async (t) => {
   const { PDFDocument } = await import("pdf-lib");
   const { STORAGE, sha256 } =

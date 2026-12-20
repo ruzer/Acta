@@ -1,7 +1,7 @@
 # Ensayo de actualización con datos ficticios
 
-Este procedimiento comprueba v0.12.0 → candidata v0.12.1 y conserva las rutas
-históricas desde v0.10.0 y v0.11.0, sobre los mismos siete volúmenes y una
+Este procedimiento comprueba la actualización desde v0.12.1 a la candidata
+y conserva las rutas desde v0.10.0, v0.11.0 y v0.12.0, sobre los mismos siete volúmenes y una
 restauración en siete volúmenes nuevos. No opera sobre instalaciones
 de trabajo. Reutiliza Compose, el importador, el alta de usuarios y los scripts de
 [backup/restauración](BACKUP-RESTORE.md); no escribe datos de negocio por SQL.
@@ -16,15 +16,15 @@ encendido: la expiración normal de una sesión no se desactiva para el ensayo.
 Desde un clon de Acta, elige cuatro directorios nuevos, dos nombres Compose exclusivos
 que empiecen por `acta-upgrade-` y dos puertos libres. Ejemplo, sustituyendo los
 nombres si ya existen. `ref` fija la versión candidata: cambia su valor por el
-tag o la rama que quieras evaluar; la base predeterminada es v0.12.0; usa `base_ref=v0.10.0` o
-`base_ref=v0.11.0` para los recorridos anteriores. El checkout debe contener
-el script actualizado que admite las tres bases publicadas:
+tag o la rama que quieras evaluar. El ejemplo usa v0.12.1 como base. Para ensayar
+otra de las cuatro versiones admitidas, cambia `base_ref`. Usa el script de la
+candidata en todas las fases.
 
 ```sh
 umask 077
 lab=$(mktemp -d /tmp/acta-upgrade.XXXXXX)
 chmod 700 "$lab"
-base_ref=v0.12.0
+base_ref=v0.12.1
 ref=HEAD
 git worktree add --detach "$lab/base" "$base_ref"
 git worktree add --detach "$lab/candidate" "$ref"
@@ -59,11 +59,11 @@ ACTA_UPGRADE_REHEARSAL_ALLOWED=true node "$candidate/scripts/upgrade-rehearsal.m
   --origin http://127.0.0.1:4491 --state "$lab/state.json"
 ```
 
-`prepare` exige una base vacía de versión 0.10.0, 0.11.0 o 0.12.0. Instala fixtures oficiales,
+`prepare` exige una base vacía de versión 0.10.0, 0.11.0, 0.12.0 o 0.12.1. Instala fixtures oficiales,
 crea cinco participantes mediante vista previa/confirmación y cambio de contraseña,
 importa un CSV de 300 preguntas por la interfaz y registra cinco respuestas.
 Los fixtures incluyen evidencia, decisión y una invitación externa usada.
-Conserva la cookie **real** de esa base (`fgeo_session` en v0.10.0; `acta_session` en v0.11.0) y las huellas por fila en `state.json`,
+Conserva la cookie **real** de esa base (`fgeo_session` en v0.10.0; `acta_session` desde v0.11.0) y las huellas por fila en `state.json`,
 fuera de Git, modo 600. Ese archivo contiene credenciales ficticias: no adjuntarlo
 a un PR, capturas ni registros públicos. Si falla la preparación, su estado queda
 incompleto; diagnostica el error y empieza otro laboratorio, no continúes con él.
@@ -99,12 +99,15 @@ la evidencia, el texto de decisión en el informe HTML y su impresión a PDF.
 
 Se restaura primero con el código de la base: los scripts exigen recuentos iguales,
 incluidas sus migraciones. Solo después se actualiza el destino a la candidata.
-Desde v0.12.0 se exigen las mismas 14 migraciones, sin nuevas, y huellas completas
-de la fecha límite y su migración. Ejecuta también `prisma migrate status` en
-ambas versiones: no debe haber pendientes. Para las rutas históricas desde
-v0.10.0/v0.11.0 se conservan las 13 migraciones anteriores más
-`202611180001_response_due_at` (14 en total); solo en esas rutas se retira la
-columna nueva de la huella y se exige que sea nula. No se relaja el respaldo.
+Desde v0.12.0 y v0.12.1 se conservan las huellas de las 14 migraciones y de la
+fecha límite. Solo se añade `202612200001_invitation_scope_extension`.
+Desde v0.10.0 y v0.11.0 se conservan las 13 migraciones previas y se añade
+también `202611180001_response_due_at`. Solo en estas dos rutas se excluye
+la nueva columna de la huella y se exige que sea nula. En los cuatro casos
+se comprueba la lista exacta de 15 migraciones. Ejecuta `prisma migrate status`
+en ambas versiones y confirma que no quedan pendientes. Consulta el
+[orden de actualización de invitaciones](PROJECT-ADMINISTRATION.md#actualizar-el-alcance-de-invitaciones)
+antes de habilitar cambios en los enlaces.
 
 Además verifica: sesión anterior válida (la cookie real de cada base); nuevo acceso con `acta_session` que retira
 `fgeo_session`; cierre que retira ambas e invalida la sesión nueva; ambos smoke
