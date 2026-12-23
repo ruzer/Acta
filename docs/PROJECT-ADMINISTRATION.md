@@ -118,6 +118,8 @@ Esta entrega incorpora la operación en el servidor. **Mantén la edición desha
 
 Para volver atrás, detén las escrituras y restaura el respaldo verificado y los archivos en un destino nuevo con la versión anterior. Comprueba los datos antes de redirigir el acceso. Si hubo actividad posterior, conserva también ese estado y acuerda cómo conciliarlo. No borres el historial ni uses el servidor anterior sobre una base con retiros nuevos.
 
+La ficha de gestión devuelve las preguntas activas en `questionIds` y las retiradas en `retiredQuestionIds`. Estas últimas cuentan para el límite de 500 y no se muestran a quien responde. Si falta el segundo campo, la interfaz reconoce un servidor anterior y oculta la edición. El cliente anterior valida estrictamente la respuesta y puede pedir una actualización. Recarga las pestañas abiertas después de actualizar ambas partes.
+
 ### Operación del servidor
 
 Solo Administración y Analista con acceso activo al proyecto pueden cambiar las preguntas de una invitación sin cuenta. Administrar la institución no basta. Ambas solicitudes usan la sesión de cuenta y la protección habitual contra solicitudes ajenas.
