@@ -38,6 +38,10 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 - **Nombre del proyecto en Equipo y accesos.** Si administras la institución, el enlace directo y la recarga también muestran el nombre de los proyectos que quedan fuera de los primeros 500. [Actualiza primero el servidor](docs/TEAM-ACCESS-DESIGN.md#nombre-del-proyecto-fuera-del-listado).
 
+### Security
+
+- **Actualización de mysql2.** La herramienta de Prisma incluye ahora mysql2 3.25.0 por el aviso GHSA-f763-mv98-7rv9. Ningún paquete de Acta lo usa directamente. Acta funciona con PostgreSQL.
+
 ### Documentation
 
 - **Continuidad de invitaciones.** Se documentan los [contratos y el ensayo en PostgreSQL](docs/INVITATION-CONTINUITY-DESIGN.md) para cambiar preguntas sin perder respuestas. La [guía de actualización](docs/PROJECT-ADMINISTRATION.md#actualizar-el-alcance-de-invitaciones) explica cuándo habilitar la edición. La vinculación con cuentas queda fuera. Refs #173.
