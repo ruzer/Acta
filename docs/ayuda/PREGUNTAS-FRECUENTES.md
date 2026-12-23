@@ -228,6 +228,8 @@ En **Equipo con cuenta**, una cuenta institucional sirve para distintos proyecto
 
 En **Invitaciones por enlace**, pulsa **Gestionar invitaciones** para dar acceso a preguntas concretas sin cuenta ordinaria ni contraseña. Este apartado solo aparece si administras o analizas el proyecto. La administración institucional por sí sola no da acceso a las invitaciones, respuestas, evidencias ni decisiones.
 
+En **Gestionar invitaciones**, elige **Administrar preguntas** en la ficha. Desmarca en **Preguntas actuales** para retirar. Marca en **Historial** para recuperar o elige preguntas nuevas. Caben 500 preguntas distintas. Retirar no libera lugares. Revisa la **Vista previa** y pulsa **Confirmar cambios**. Si alguien cambió la invitación o sus respuestas, pulsa **Recargar y revisar** y comprueba la selección antes de continuar.
+
 En **Agregar persona existente**, usa **Buscar por nombre o usuario**. Escribe al menos 3 caracteres y pulsa **Buscar**. Marca **Usuario exacto** para buscar el usuario completo. Compara el nombre y el usuario antes de pulsar **Elegir**. Si ves **Acceso desactivado**, revisa con quien coordina el proyecto si debes activarlo.
 
 Pulsa **Editar acceso** en la fila de la persona. Se cargan su rol, área y estado actuales. El resumen muestra únicamente lo que cambiará. Con **Sin cambios**, el botón no envía nada. Para una cuenta nueva debes elegir el rol. Acta pide confirmar ascensos a Administración, quitar un área o desactivar el acceso; también avisa si estás quitando tu propia administración. Cancelar conserva los valores para revisarlos. Acta revisa todos los accesos antes de avisarte si eres la única administración activa.

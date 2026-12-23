@@ -86,7 +86,7 @@ No registrar términos ni resultados en bitácora ni persistir candidatos en el 
 
 El segundo apartado explica: «Acceso por enlace a preguntas concretas, sin cuenta ordinaria ni contraseña». Reutilizar la gestión actual con sus permisos, estados, caducidad, renovación y revocación; no mezclar filas con el equipo ni mostrar identidades técnicas `invitationOnly`. No exponer enlaces secretos en listados generales, mensajes, capturas o bitácoras.
 
-[#173](https://github.com/ruzer/Acta/issues/173) propone continuidad al agregar preguntas y renovar enlaces, además de cuenta opcional vinculada. Es una decisión separada pendiente; #172 no modifica alcance sellado, sesiones, identidad, asignaciones, historial ni el valor inicial de obligatoriedad. La propuesta de continuidad no debe aparecer como función disponible. Mantener accesible el recorrido actual de invitaciones hasta aprobar e implementar cambios.
+Tras #172, [#173](https://github.com/ruzer/Acta/issues/173) permite [cambiar preguntas sin enviar otro enlace](EXTERNAL-INVITATIONS.md#cambiar-preguntas-sin-enviar-otro-enlace). La participación sigue sin cuenta. [Vincular una cuenta](https://github.com/ruzer/Acta/issues/230) es una propuesta sin aprobar.
 
 ## Alternativas y riesgos
 

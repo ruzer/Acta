@@ -8,7 +8,7 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 ### Added
 
-- **Conservar una invitación al cambiar sus preguntas.** El servidor permite revisar y confirmar altas, retiros y reactivaciones sin cambiar el enlace ni perder las respuestas. El límite es de 500 preguntas distintas en toda la historia de la invitación. Requiere la migración de alcance. La interfaz llegará en la siguiente entrega.
+- **Conservar una invitación al cambiar sus preguntas.** En **Administrar preguntas** puedes agregar, retirar y reactivar preguntas sin cambiar el enlace ni perder las respuestas. El límite es de 500 preguntas distintas en toda la historia de la invitación. Requiere la migración de alcance.
 
 - **Buscar cuentas desde Miembros.** Quien administra un proyecto puede buscar personas de su institución por nombre o usuario y darles acceso sin crear otra cuenta. Si ya pertenecen al proyecto, Acta muestra el acceso actual antes de editarlo.
 

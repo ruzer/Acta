@@ -250,6 +250,16 @@ export function InvitationHome({
   onExit: () => void;
 }) {
   const questions = access.work.sections.flatMap((s) => s.questions);
+  if (!questions.length)
+    return (
+      <div className="invitation-home">
+        <h1>Por ahora no tienes preguntas asignadas</h1>
+        <p>Cuando te avisen, vuelve a abrir este enlace si sigue vigente.</p>
+        <Button tone="secondary" onClick={onExit}>
+          Salir
+        </Button>
+      </div>
+    );
   const sent = questions.filter((q) => q.hasSubmission).length;
   const drafts = questions.filter((q) => q.state === "DRAFT").length;
   const complete = questions.length > 0 && sent === questions.length;

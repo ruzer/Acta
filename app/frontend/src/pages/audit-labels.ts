@@ -1,5 +1,17 @@
 /** Plain-language names for what the audit log records; the raw code stays visible beside them. */
 export const auditActions: Record<string, string> = {
+  DEMO_SEED_COMPLETED: "Datos de demostración preparados",
+  DRAFT_EVIDENCE_REMOVED: "Evidencia retirada del borrador",
+  EVIDENCE_STAGE_EXPIRED: "Evidencia sin adjuntar vencida",
+  INVITATION_QUESTIONS_CHANGED: "Preguntas de la invitación actualizadas",
+  INVITATION_POLICY_CHANGED: "Ajustes de invitaciones actualizados",
+  QUESTION_ARCHIVED: "Pregunta archivada",
+  QUESTION_UPDATED: "Pregunta actualizada",
+  QUESTION_PARTIAL: "Pregunta marcada con revisión parcial",
+  QUESTION_PENDING: "Pregunta marcada como pendiente",
+  REFERENCE_CREATED: "Referencia creada",
+  TEMPORARY_PASSWORD_SET: "Contraseña temporal establecida",
+  USER_ACTIVE_CHANGED: "Estado de la cuenta actualizado",
   PROJECT_DEADLINE_CHANGED: "Cambió la fecha límite del proyecto",
   AREA_CREATED: "Área creada",
   AREA_UPDATED: "Área actualizada",

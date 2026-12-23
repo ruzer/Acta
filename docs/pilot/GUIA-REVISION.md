@@ -9,7 +9,7 @@ Necesitas acceso como Analista. Un envío no significa que se haya aprobado su c
 5. Revisa el texto y pulsa **Registrar como validada**. Comprueba que la decisión aparece en **Decisiones**. Si hay información faltante o un conflicto sin resolver, no confirmes solo para terminar la tarea: avisa al coordinador.
 6. Abre **Informe para imprimir** y pulsa **Imprimir o guardar como PDF**. Revisa nombre del proyecto, decisión, fecha y fuentes en la vista previa. Sigue [la guía del informe](../PROJECT-REPORT.md); guarda o imprime solo donde esté autorizado. Consulta **Participación** y **Copiar recordatorio** desde **Atención**. En tu cuenta está **Ayuda**. Cierra sesión al terminar.
 
-En **Asignar participantes**, **Agregar participantes** y **Vista previa**, con más de 500 miembros usa **Ver más** o **Buscar miembros por nombre o usuario**. Pulsa **Buscar**. **Quitar búsqueda** conserva la selección.
+En **Asignar participantes**, **Agregar participantes** y **Vista previa**, con más de 500 miembros usa **Ver más** o **Buscar miembros por nombre o usuario**. Pulsa **Buscar**. **Quitar búsqueda** conserva la selección. Para cambiar las preguntas del mismo enlace sin perder el avance, elige **Administrar preguntas** y revisa la vista previa antes de confirmar.
 
 ## Si algo no funciona
 
