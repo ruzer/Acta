@@ -134,14 +134,9 @@ necesita las consultas de contexto del servidor.
 4. Ejecuta `docker compose up --build -d --wait` con la nueva versión autorizada. El trabajo de migración aplica migraciones versionadas; nunca uses db push. Una instalación existente conserva su configuración y usuarios, y no vuelve a ver el asistente de primera instalación.
 5. Verifica salud, login y una descarga conocida. Cambiar código hacia atrás no revierte automáticamente las migraciones; usa una restauración coordinada si hace falta volver.
 
-Para preparar **v0.12.0 → v0.12.1**, consulta las
-[notas de v0.12.1](releases/v0.12.1.md#actualización-desde-v0120) y el
-[ensayo con datos ficticios](UPGRADE-REHEARSAL.md). No hay migraciones nuevas: se conservan las
-14 existentes y las mismas cookies. Las notas y el ensayo conservan la base histórica
-de v0.12.1. En la rama vigente, los archivos de Compose propios deben usar PostgreSQL
-`postgres:18.7-bookworm` y Node `node:26.15.0-bookworm-slim`, incluida la
-inicialización de secretos. Reconstruye las imágenes con la versión autorizada;
-el ensayo de actualización de esta nueva base queda para la siguiente versión.
+Para pasar de **v0.12.1 a v0.13.0**, revisa las [notas](releases/v0.13.0.md#actualización-desde-v0121) y el [ensayo con restauración](UPGRADE-REHEARSAL.md).
+Usa PostgreSQL 18.7 y Node 26.15.0, incluida la inicialización de secretos. Detén las escrituras y verifica el respaldo antes de aplicar la migración 15. Mantén el nivel de aislamiento `READ COMMITTED`. Actualiza servidor e interfaz juntos, en ese orden. Recarga las pestañas abiertas. No uses el código anterior sobre la base migrada. Para volver, restaura la copia previa en un destino nuevo con la versión anterior y verifica los datos antes de darle acceso.
+Si partes de v0.12.0, consulta además las [notas de v0.12.1](releases/v0.12.1.md#actualización-desde-v0120).
 Si partes de v0.11.0, consulta primero las [notas de v0.12.0](releases/v0.12.0.md#actualización-desde-v0110): ese salto sí añade la fecha límite. Conserva configuración y volúmenes, actualiza frontend y
 backend juntos y recarga las pestañas. Comprueba el tag publicado y su commit
 antes de actualizar una instalación: la rama de preparación no es una release.

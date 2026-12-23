@@ -1,6 +1,6 @@
 {
   "name": "@requirements/backend",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",
-    "@requirements/contracts": "0.12.1",
+    "@requirements/contracts": "0.13.0",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-express": "12.6.3",

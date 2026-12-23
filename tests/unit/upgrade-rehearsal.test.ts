@@ -3,6 +3,7 @@ import {
   argumentsForRehearsal,
   rehearsalBase,
   compareSnapshots,
+  rehearsalCounts,
   verifyRehearsalMigrations,
   responseDeadlineMigration,
   invitationScopeMigration,
@@ -167,4 +168,12 @@ describe("actualización de invitaciones desde v0.12.x", () => {
       expect(() => rehearsalBase(version)).toThrow();
     },
   );
+});
+
+it("separa los eventos adicionales de la bitácora sin publicar huellas", () => {
+  const before = { AuditEvent: ["evento"], Question: ["a", "b"], User: ["c"] };
+  const after = { ...before, AuditEvent: [...before.AuditEvent, "lectura"] };
+  compareSnapshots(before, after);
+  expect(rehearsalCounts(before)).toEqual({ stableRows: 3, auditEvents: 1 });
+  expect(rehearsalCounts(after)).toEqual({ stableRows: 3, auditEvents: 2 });
 });

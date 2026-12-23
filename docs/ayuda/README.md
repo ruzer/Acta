@@ -1,10 +1,9 @@
 # Centro de ayuda de Acta
 
-Referencia de código: Acta v0.12.1,
-`19d486536de6dac8f0c44f8fe5fdfcb4caf11a9e`, revisión documental del 2026-11-27.
-
-Desde esa versión, [Equipo y accesos](../PROJECT-ADMINISTRATION.md#actualizar-el-acceso-al-proyecto)
-separa las cuentas del proyecto de las invitaciones por enlace.
+Referencia de código de la candidata v0.13.0, revisión del 2026-12-23.
+En [Equipo y accesos](../PROJECT-ADMINISTRATION.md#actualizar-el-acceso-al-proyecto)
+puedes buscar cuentas. Para [cambiar preguntas de una invitación](../EXTERNAL-INVITATIONS.md#cambiar-preguntas-sin-enviar-otro-enlace)
+usa **Administrar preguntas**. El progreso se calcula sobre las preguntas actuales.
 
 La ayuda incluye la conservación de los accesos, los controles con motivo,
 el cambio de tema dentro de Editar y el panel superpuesto de preguntas.
@@ -13,7 +12,7 @@ Atención, filtros con memoria, revisión seguida y movimiento sutil, además
 de las aclaraciones, los permisos descritos en las guías y la mejora de guardado.
 La revisión de textos y las pruebas automáticas no sustituyen un recorrido nuevo
 con personas ni acreditan publicación o producción. Consulta las
-[notas y su evidencia](../releases/v0.12.1.md#evidencia) y a tu administración
+[notas y su evidencia](../releases/v0.13.0.md#evidencia) y a tu administración
 si tu pantalla es distinta.
 
 Acta reúne preguntas, respuestas, comprobantes y decisiones de un proyecto.

@@ -7,9 +7,11 @@ Prioridades sin fechas ni compromiso de implementación. Esta lista no declara f
 - Titularidad, autorización, AGPL-3.0-only, maintainer y DCO 1.1: resueltos por el titular el 2026-10-01. Conservar avisos de terceros.
 - Designar y verificar el contacto privado de moderación. El canal privado de seguridad se verificó habilitado el 2026-11-17; mantener su disponibilidad y revisar los canales comunitarios.
 - Mantener las [releases publicadas](https://github.com/ruzer/Acta/releases), la documentación y los controles automáticos.
-- Mantener las [notas de 0.12.1](docs/releases/v0.12.1.md), la evidencia de actualización desde 0.12.0 y las mediciones históricas de recuperación y recursos. Comprobar el tag y su commit antes de actualizar. El [piloto con personas](docs/pilot/README.md) requiere autorización y aceptación propias; las notas no equivalen a publicación.
+- Mantener las [notas de 0.13.0](docs/releases/v0.13.0.md), la evidencia de actualización desde 0.12.1 y las mediciones históricas de recuperación y recursos. Comprobar el tag y su commit antes de actualizar. El [piloto con personas](docs/pilot/README.md) requiere autorización y aceptación propias; las notas no equivalen a publicación.
 
 ## Next
+
+- [Probar el editor con personas](https://github.com/ruzer/Acta/issues/229) antes de decidir sobre su segunda fase. [Vincular una participación a una cuenta](https://github.com/ruzer/Acta/issues/230) requiere diseño y aprobación propios.
 
 - Ejecutar el [plan de piloto](docs/pilot/PLAN-PILOTO.md) con personas administrativas no técnicas y registrar logros sin ayuda, tiempos, incidentes y satisfacción antes de decidir continuar, ajustar o detener. El estudio con agentes de IA no sustituye esta validación.
 

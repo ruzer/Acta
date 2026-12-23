@@ -4,7 +4,13 @@ Cambios relevantes para usuarios y operadores. Estructura basada en [Keep a Chan
 
 La historia pública comienza con Acta. No se reconstruyen releases ni fechas de lanzamiento a partir del trabajo privado. Los resultados técnicos del snapshot permanecen en el [manifiesto](PUBLIC-SNAPSHOT-MANIFEST.md). Titularidad y autorización confirmadas; licencia AGPL-3.0-only y DCO 1.1 adoptados el 2026-10-01.
 
-## Unreleased
+## [Unreleased]
+
+Sin cambios adicionales por anunciar.
+
+## [0.13.0] - 2026-12-23
+
+Desde v0.12.1 se integraron las mejoras de directorio y asignaciones (#206–#213), guardado, equipo y navegación (#222–#226) y continuidad de invitaciones (#227 y #228). Esta preparación incluye la gestión de preguntas en pantalla y la actualización de seguridad de mysql2.
 
 ### Added
 
@@ -15,6 +21,8 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 - **Obligatoriedad por persona.** Las nuevas consultas para cuentas e invitaciones muestran por separado si la asignación exige responder y si la pregunta está marcada como obligatoria.
 
 ### Changed
+
+- **Asignar participantes en lote.** Acta propone el valor de cada pregunta y permite elegir otro para el lote. Al reactivar una asignación conserva su valor. La vista previa muestra totales y excepciones. Si cambió algo, vuelve a revisar antes de guardar. El formato anterior sigue disponible (#177).
 
 - **Node coherente en las imágenes.** Backend (compilación y ejecución), frontend, almacenamiento, inicialización de secretos y helpers usan `node:26.15.0-bookworm-slim`. La imagen de secretos conserva la paridad requerida por los scripts de respaldo.
 
@@ -1083,8 +1091,7 @@ Sin entradas por anunciar.
 
 - Reporte de vulnerabilidades exclusivamente privado. La habilitación de GitHub Private Vulnerability Reporting se registró el 2026-10-01; el cierre local no vuelve a comprobar su disponibilidad. El contacto de moderación permanece pendiente. Esta precisión documental no es una corrección nueva de una vulnerabilidad.
 
-[Unreleased]: https://github.com/ruzer/Acta/compare/v0.12.1...HEAD
-
-- El lote de participantes usa por defecto el valor inicial de cada pregunta, conserva las reactivadas y permite sustituciones explícitas; vista previa con totales y excepciones acotadas. Se mantiene el formato histórico y se rechazan revisiones obsoletas sin cambios parciales (#177).
+[Unreleased]: https://github.com/ruzer/Acta/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/ruzer/Acta/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/ruzer/Acta/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/ruzer/Acta/compare/v0.11.0...v0.12.0

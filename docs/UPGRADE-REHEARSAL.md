@@ -1,6 +1,6 @@
 # Ensayo de actualización con datos ficticios
 
-Este procedimiento comprueba la actualización desde v0.12.1 a la candidata
+Este procedimiento comprueba la actualización desde v0.12.1 a la candidata v0.13.0
 y conserva las rutas desde v0.10.0, v0.11.0 y v0.12.0, sobre los mismos siete volúmenes y una
 restauración en siete volúmenes nuevos. No opera sobre instalaciones
 de trabajo. Reutiliza Compose, el importador, el alta de usuarios y los scripts de
@@ -449,3 +449,41 @@ La evidencia descargada conservó el SHA-256
 `c2b74eddb7e7b61d7df95d9904bbb0ea25bbd5d5854f9cd158b7fbf98a80214a`.
 El ensayo solo acredita estos datos y este equipo. No mide capacidad ni
 garantiza tiempos de recuperación en otras instalaciones.
+
+## Ensayo del 2026-12-23 — v0.12.1 a candidata v0.13.0
+
+Docker Desktop en macOS ARM64 con datos ficticios. Origen en la etiqueta v0.12.1
+(`381cab6ea69818ca3630e5f3b1e9339dcfca7ec7`). Las imágenes se construyeron con
+el mismo código de aplicación que `705751d01b8434baef33a05d874595ccdb7a55a9`
+y los cinco archivos de versión de 0.13.0. Se cotejaron los archivos después
+de corregir las posiciones de las preguntas en los datos de prueba de integración.
+No hubo cambios en el código de la aplicación. El ensayo usó PostgreSQL 18.7 en
+ambas instalaciones. Cada proyecto usó su propio puerto y dos subredes privadas.
+
+Se prepararon 300 preguntas en 12 temas, 5 publicadas y 295 en borrador,
+más las pruebas de instalación e invitación. Se verificaron los nueve archivos
+del respaldo. Primero se actualizó el origen sobre los mismos siete volúmenes.
+Después de detenerlo se restauró con v0.12.1 en siete volúmenes nuevos y
+se actualizó el destino. La diferencia de puerto y subredes produjo los
+avisos esperados de configuración.
+
+| Comprobación | Origen | Actualizado | Restaurado y actualizado |
+|---|---:|---:|---:|
+| Migraciones aplicadas | 14 | 15 | 15 |
+| Pendientes según `prisma migrate status` | 0 | 0 | 0 |
+| Filas con huella idéntica, fuera de bitácora | 690 | 690 | 690 |
+| Eventos de bitácora, incluidos los accesos de prueba | 98 | 107 | 107 |
+| Proyectos | 3 | 3 | 3 |
+| Temas | 13 | 13 | 13 |
+| Preguntas | 302 | 302 | 302 |
+| Revisiones de respuesta | 7 | 7 | 7 |
+| Decisiones | 1 | 1 | 1 |
+| Evidencias | 2 | 2 | 2 |
+
+El script comparó 38 tablas con las exclusiones indicadas arriba.
+Se conservaron los 98 eventos originales. La migración nueva se comprobó por
+nombre y no se incluyó en las 690 huellas anteriores. En ambos destinos
+funcionaron la sesión anterior, la invitación, la descarga con el mismo SHA-256
+de la evidencia de prueba y el informe HTML y PDF. Se verificaron también el
+inicio de sesión con la cookie actual y el cierre de sesión. No se midieron
+capacidad, recuperación en otro equipo ni proveedores externos.

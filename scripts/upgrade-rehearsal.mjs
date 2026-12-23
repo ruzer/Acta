@@ -104,6 +104,15 @@ const volatileTables = new Set([
   "LoginAttempt",
   "InvitationRateBucket",
 ]);
+// Solo totales públicos. Las huellas y credenciales quedan en el estado privado.
+export function rehearsalCounts(snapshot) {
+  const { AuditEvent, ...stable } = snapshot;
+  return {
+    stableRows: Object.values(stable).reduce((sum, rows) => sum + rows.length, 0),
+    auditEvents: AuditEvent.length,
+  };
+}
+
 export function compareSnapshots(before, after) {
   assert.deepEqual(
     Object.keys(after).sort(),
@@ -716,6 +725,7 @@ async function run(options) {
       .waitFor();
     assert.ok((await page.pdf({ format: "A4" })).length > 1000);
     await context.close();
+    let finalSnapshot;
     if (options.phase === "verify") {
       for (const script of ["selfhost-smoke.mjs", "invitation-proxy-smoke.mjs"])
         dc(
@@ -756,9 +766,11 @@ async function run(options) {
         );
       assert.equal((await raw("/auth/me", fresh)).status, 401);
       assert.equal((await raw("/auth/me", state.session)).status, 200);
-      compareSnapshots(state.snapshot, snapshot());
+      finalSnapshot = snapshot();
+      compareSnapshots(state.snapshot, finalSnapshot);
     } else {
-      state.snapshot = snapshot();
+      finalSnapshot = snapshot();
+      state.snapshot = finalSnapshot;
       writeFileSync(options.state, JSON.stringify(state), { mode: 0o600 });
     }
     console.log(
@@ -771,6 +783,10 @@ async function run(options) {
         published: 5,
         draft: 295,
         persistedTables: Object.keys(state.snapshot).length,
+        before: rehearsalCounts(state.snapshot),
+        after: rehearsalCounts(finalSnapshot),
+        migrationsBefore: state.migrations.length,
+        migrationsAfter: migrationNames().length,
         evidenceSha256: state.fixture.sha256,
         previousSession: "valid",
         report: "HTML y PDF comprobados",
