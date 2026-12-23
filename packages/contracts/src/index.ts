@@ -1132,6 +1132,7 @@ export const invitationView = z.strictObject({
   identity: invitationIdentity,
   nonNominal: z.boolean(),
   questionIds: z.array(id),
+  retiredQuestionIds: z.array(id).max(500).optional(),
   areaId: id,
   allowEvidence: z.boolean(),
   createdAt: z.iso.datetime(),

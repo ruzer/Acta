@@ -73,6 +73,8 @@ En **Equipo con cuenta**, una cuenta institucional sirve para distintos proyecto
 
 En **Invitaciones por enlace**, pulsa **Gestionar invitaciones** para dar acceso a preguntas concretas sin cuenta ordinaria ni contraseña. Este apartado solo aparece si administras o analizas el proyecto. La administración institucional por sí sola no da acceso a las invitaciones, respuestas, evidencias ni decisiones.
 
+En **Gestionar invitaciones**, elige **Administrar preguntas** en la ficha. Desmarca en **Preguntas actuales** para retirar. Marca en **Historial** para recuperar o elige preguntas nuevas. Caben 500 preguntas distintas. Retirar no libera lugares. Revisa la **Vista previa** y pulsa **Confirmar cambios**. Si alguien cambió la invitación o sus respuestas, pulsa **Recargar y revisar** y comprueba la selección antes de continuar.
+
 En **Agregar persona existente**, usa **Buscar por nombre o usuario** para incorporar una cuenta existente. Escribe al menos 3 caracteres y pulsa **Buscar** o Intro. Los acentos cuentan. Marca **Usuario exacto** para buscar un usuario completo. Aparecen hasta 20 personas por vez. Con **Ver más** puedes seguir. Si alcanzas el límite, espera un minuto antes de volver a buscar.
 
 Compara nombre y usuario antes de pulsar **Elegir**. **Ya está en el proyecto** indica que hay un registro. Al elegirlo, Acta comprueba si **Ya tiene acceso** o si tiene el **Acceso desactivado**. Solo marca el acceso como activo si corresponde. Si la persona aún no tiene cuenta, pide apoyo a la administración de la institución.
@@ -109,14 +111,16 @@ Antes de habilitar la búsqueda, revisa el registro de accesos de nginx y de cua
 
 ## Actualizar el alcance de invitaciones
 
-Esta entrega incorpora la operación en el servidor. **Mantén la edición deshabilitada** hasta instalar la migración, el servidor y la interfaz compatible. La pantalla llegará en otra entrega.
+Para habilitar la edición instala la migración, el servidor y la interfaz compatible en la misma ventana de mantenimiento.
 
 1. Detén las escrituras. [Respalda y verifica](BACKUP-RESTORE.md) la base y los archivos. Conserva la configuración de la versión anterior.
 2. Comprueba que las transacciones del servidor usan `READ COMMITTED`. Aplica la migración `202612200001_invitation_scope_extension`. Desde v0.12.1 se pasa de 14 a 15 migraciones. Verifica que ninguna quede pendiente.
 3. Actualiza el servidor. Comprueba en una copia que solo las asignaciones activas cuentan para el avance y que las retiradas siguen en el historial de revisión.
-4. Cuando esté disponible, instala la interfaz compatible. Solo entonces habilita la edición.
+4. Instala la interfaz compatible. Solo entonces habilita la edición.
 
 Para volver atrás, detén las escrituras y restaura el respaldo verificado y los archivos en un destino nuevo con la versión anterior. Comprueba los datos antes de redirigir el acceso. Si hubo actividad posterior, conserva también ese estado y acuerda cómo conciliarlo. No borres el historial ni uses el servidor anterior sobre una base con retiros nuevos.
+
+La ficha de gestión devuelve las preguntas activas en `questionIds` y las retiradas en `retiredQuestionIds`. Estas últimas cuentan para el límite de 500 y no se muestran a quien responde. Si falta el segundo campo, la interfaz reconoce un servidor anterior y oculta la edición. El cliente anterior valida estrictamente la respuesta y puede pedir una actualización. Recarga las pestañas abiertas después de actualizar ambas partes.
 
 ### Operación del servidor
 

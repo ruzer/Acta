@@ -198,7 +198,7 @@ Aplica a: cualquier persona y operación.
 
 Acta no incorpora envío de correo ni inicio de sesión único con la cuenta institucional. Las cuentas de Acta usan su contraseña; una invitación permite responder mediante un enlace privado. **Copiar recordatorio** prepara texto para compartir por el medio acordado, pero no lo envía.
 
-Más información: [Límites de v0.12.1](../releases/v0.12.1.md#límites-conocidos).
+Más información: [Límites de v0.13.0](../releases/v0.13.0.md#límites-conocidos).
 
 ### ¿Cuántas personas pueden usar Acta al mismo tiempo?
 Aplica a: coordinación y operación.
@@ -227,6 +227,8 @@ Si administras la institución y el proyecto no aparece entre los primeros 500 p
 En **Equipo con cuenta**, una cuenta institucional sirve para distintos proyectos. Ana puede responder en Aurora y analizar en Horizonte. Cambiar su rol en Aurora conserva su acceso a Horizonte. Solo la administración institucional puede usar **Crear cuenta**. Si falta una cuenta, pídele que la cree.
 
 En **Invitaciones por enlace**, pulsa **Gestionar invitaciones** para dar acceso a preguntas concretas sin cuenta ordinaria ni contraseña. Este apartado solo aparece si administras o analizas el proyecto. La administración institucional por sí sola no da acceso a las invitaciones, respuestas, evidencias ni decisiones.
+
+En **Gestionar invitaciones**, elige **Administrar preguntas** en la ficha. Desmarca en **Preguntas actuales** para retirar. Marca en **Historial** para recuperar o elige preguntas nuevas. Caben 500 preguntas distintas. Retirar no libera lugares. Revisa la **Vista previa** y pulsa **Confirmar cambios**. Si alguien cambió la invitación o sus respuestas, pulsa **Recargar y revisar** y comprueba la selección antes de continuar.
 
 En **Agregar persona existente**, usa **Buscar por nombre o usuario**. Escribe al menos 3 caracteres y pulsa **Buscar**. Marca **Usuario exacto** para buscar el usuario completo. Compara el nombre y el usuario antes de pulsar **Elegir**. Si ves **Acceso desactivado**, revisa con quien coordina el proyecto si debes activarlo.
 

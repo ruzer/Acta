@@ -8,6 +8,15 @@ Una invitación permite responder preguntas concretas sin crear una cuenta ni
 recordar una contraseña. Se utiliza para una aportación puntual. Para trabajo
 habitual, administración de proyectos o revisión de respuestas, utiliza una cuenta.
 
+## Cambiar preguntas sin enviar otro enlace
+
+Si administras o analizas el proyecto, abre **Equipo y accesos**. En **Gestionar invitaciones**, elige **Administrar preguntas** en la ficha. Desmarca en **Preguntas actuales** para retirar. Marca en **Historial** para recuperar o elige preguntas nuevas. Caben 500 preguntas distintas. Retirar no libera lugares. Revisa la **Vista previa** y pulsa **Confirmar cambios**. Si alguien cambió la invitación o sus respuestas, pulsa **Recargar y revisar** y comprueba la selección antes de continuar.
+
+- Antes de marcar, comprueba los lugares disponibles. Con 400 activas y 100 retiradas aún puedes reactivar cualquiera de las 100, pero no agregar una distinta. Puedes buscar por texto o código y cambiar de página sin perder lo marcado.
+- La vista previa separa las agregadas, reactivadas, retiradas y las que siguen igual. Avisa si tienen borrador o respuesta enviada. Al retirar, la persona deja de tener acceso a esa pregunta. Su historial se conserva para revisión. Reactivar recupera su avance.
+- Si había 30 preguntas y ahora hay 60, los envíos siguen ahí. Por ejemplo, 15 de 30 pasan a ser 15 de 60. Sin preguntas activas se muestra «Por ahora no tienes preguntas asignadas».
+- El cambio no renueva el enlace. Si venció, renuévalo por separado. Si fue revocado, no se puede modificar. No se crea una cuenta ni se unen personas.
+
 ## Qué garantiza el enlace
 
 El backend limita el acceso a un proyecto y a las preguntas seleccionadas.

@@ -73,6 +73,9 @@ function present(i: FullInvitation) {
     },
     nonNominal: i.nonNominal,
     questionIds,
+    retiredQuestionIds: i.questions
+      .map((q) => q.questionId)
+      .filter((id) => !active.has(id)),
     areaId: i.areaId,
     allowEvidence: i.allowEvidence,
     createdAt: i.createdAt.toISOString(),

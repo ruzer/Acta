@@ -182,3 +182,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.invitation-scope {
+  overflow-wrap: anywhere;
+}
+.invitation-scope ul.next-invitation-question-picker {
+  list-style: none;
+  padding: 0 12px;
+}
+.invitation-scope li {
+  padding-block: 8px;
+}
+.invitation-scope li + li {
+  border-top: 1px solid var(--ac-line);
+}
+.invitation-scope .actions {
+  margin-block: 12px;
+}

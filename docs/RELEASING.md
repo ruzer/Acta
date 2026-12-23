@@ -2,13 +2,6 @@
 
 **Proceso para preparar y publicar releases.** La primera release pública es [v0.2.0](https://github.com/ruzer/Acta/releases/tag/v0.2.0). Titularidad, autorización, AGPL-3.0-only y DCO 1.1 están confirmados. La publicación del código exige superar el gate remoto; la release formal requiere además CI, configuración y revisión. El [manifiesto](../PUBLIC-SNAPSHOT-MANIFEST.md) demuestra pruebas del snapshot, no autorización legal ni una release.
 
-## Cambios pendientes
-
-Las imágenes vigentes y los ejemplos operativos usan Node 26.15.0, incluido el
-helper de demo y la imagen de inicialización de secretos. Las notas de 0.12.1
-conservan la versión histórica ensayada. No se ha repetido el ensayo de
-actualización; corresponde a la preparación de la siguiente versión.
-
 ## Política de versiones
 
 Se prepara [Semantic Versioning](https://semver.org/lang/es/) en formato **MAJOR.MINOR.PATCH**:
@@ -20,6 +13,25 @@ Se prepara [Semantic Versioning](https://semver.org/lang/es/) en formato **MAJOR
 | MAJOR | Cambios incompatibles del contrato público |
 
 El contrato público incluye API documentada, configuración, formatos de intercambio y requisitos de actualización/persistencia. No basta con que TypeScript compile para afirmar compatibilidad. Antes de 1.0 no se promete estabilidad absoluta; los cambios incompatibles deben anunciarse, agruparse en un incremento MINOR de `0.x` y acompañarse de instrucciones de migración. PATCH seguirá reservado para cambios compatibles. Una corrección de seguridad que rompa compatibilidad debe decirlo y usar la versión apropiada.
+
+### Preparación de 0.13.0 — Equipo e invitaciones
+
+Base publicada v0.12.1 (`381cab6ea69818ca3630e5f3b1e9339dcfca7ec7`).
+La candidata parte de `c9f5daf` e incluye los cambios de acceso y asignación,
+los guardados simultáneos y la gestión de preguntas por enlace. Se prepara
+una versión menor de la serie 0.x. Las [notas](releases/v0.13.0.md)
+explican la compatibilidad de clientes estrictos y el cambio de 14 a 15
+migraciones. Revisa el [ensayo](UPGRADE-REHEARSAL.md) y verifica el respaldo.
+Se conserva PostgreSQL 18.7. Las imágenes usan Node 26.15.0.
+
+Comprueba en la cabeza final `verify`, `secrets`, `selfhosting`, `guided-install`
+y `codeql`. Tras la fusión por el propietario, comprueba CI y CodeQL sobre
+el commit exacto resultante. Solo con autorización expresa crea allí la
+etiqueta anotada `v0.13.0` y la Release «Acta v0.13.0» como Latest, con las
+notas de esa etiqueta. CI no escucha etiquetas. Lanza
+`gh workflow run ci.yml --ref v0.13.0` y verifica el resultado en el mismo
+commit. La fecha del registro de cambios corresponde a la preparación.
+Los enlaces a la etiqueta prevista no demuestran su publicación.
 
 ### Preparación de 0.12.1 — Accesos y claridad del editor
 

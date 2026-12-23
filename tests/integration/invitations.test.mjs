@@ -1321,7 +1321,7 @@ async function fixtureQuestions(n) {
         externalId: "ALC-" + n + "-" + i,
         responsibleAreaId: area.id,
         priority: question.priority,
-        order: 6000 + n * 10 + i,
+        order: 6000 + n * 1000 + i, // Cada tamaño de prueba ocupa un intervalo propio.
       })),
     });
     await tx.questionRevision.createMany({
@@ -2306,4 +2306,25 @@ test("hourly retention deletes bounded old authentication rows, preserves recent
     await db.auditEvent.findMany({ orderBy: { id: "asc" } }),
     auditBefore,
   );
+});
+
+
+test("la ficha separa las activas de las retiradas y mantiene los 500 lugares", async () => {
+  const ids = await fixtureQuestions(500);
+  const { invitation } = await create({ questionIds: ids });
+  const { id } = invitation;
+  assert.deepEqual(invitation.retiredQuestionIds, []);
+  const check = async (active, history) => {
+    const row = await summary(id);
+    assert.deepEqual(row.questionIds, [...active].sort());
+    assert.deepEqual(row.retiredQuestionIds, [...history].sort());
+    assert.equal(row.total, active.length);
+  };
+  await check(ids, []);
+  await (await prepareChange(id, change(0, [], ids.slice(400)))).confirm();
+  await check(ids.slice(0, 400), ids.slice(400));
+  await (await prepareChange(id, change(1, [], ids.slice(0, 400)))).confirm();
+  await check([], ids);
+  await (await prepareChange(id, change(2, ids))).confirm();
+  await check(ids, []);
 });

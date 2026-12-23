@@ -72,13 +72,14 @@ export async function asUser<T>(
 export async function prepare(
   browser: Browser,
   questionCount = 54,
+  projectName?: string,
 ): Promise<Fixture> {
   const suffix = randomUUID();
   const otherUsername = `next_${suffix.replaceAll("-", "").slice(0, 16)}`;
   const fixture = await asUser(browser, "admin", async (page) => {
     const project = await command<ProjectView>(page, "/projects", {
       externalId: `NEXT-WORKBENCH-${suffix}`,
-      name: `Workbench ficticio · ${suffix}`,
+      name: projectName ?? `Workbench ficticio · ${suffix}`,
       description: "Datos ficticios autónomos para la navegación de ACTA NEXT",
     });
     const area = await command<Area>(page, "/areas", {

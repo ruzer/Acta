@@ -5,6 +5,13 @@ type Guide = "participant" | "administration" | "review";
 const editorMembersHelp = (
   <>
     <p>
+      En Gestionar invitaciones, elige <strong>Administrar preguntas</strong>.
+      Desmarca en Preguntas actuales para retirar o marca en Historial para
+      reactivar. Caben 500 preguntas distintas. Retirar no libera lugares.
+      Usa Vista previa y pulsa Confirmar cambios. Si algo cambió, pulsa
+      Recargar y revisar. Se conserva el avance con el mismo enlace vigente.
+    </p>
+    <p>
       Al asignar por primera vez a una persona, Acta usa el valor inicial de la
       pregunta. Revisa <strong>Participación requerida</strong> antes de
       guardar. Al reactivar se conserva la elección anterior, salvo que la

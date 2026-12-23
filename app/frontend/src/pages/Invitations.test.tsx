@@ -317,10 +317,11 @@ function mountList(
   search = "",
   role = "ANALYST",
   identityRequirement = "NONE",
+  items: unknown[] = [],
 ) {
   vi.spyOn(apiModule, "api").mockImplementation((async (key: string) =>
     key === "invitations"
-      ? { items: [], page: 1, total: 0 }
+      ? { items, page: 1, total: items.length }
       : key === "projects"
         ? [
             {
@@ -396,3 +397,86 @@ it.each([
     ).toBeVisible();
   },
 );
+
+const existing = {
+  id: crypto.randomUUID(),
+  label: "Consulta de prueba",
+  identity: { name: "Persona de ejemplo" },
+  questionIds: [questionnaire.questions[0]!.id],
+  status: "PENDING",
+  total: 1,
+  submitted: 0,
+  expiresAt: new Date(Date.now() + 86400000).toISOString(),
+  lockVersion: 0,
+};
+it.each([
+  ["ADMIN", false, false],
+  ["ADMIN", true, true],
+  ["ANALYST", true, true],
+  ["VIEWER", true, false],
+  ["STAKEHOLDER", true, false],
+] as const)(
+  "gestión limitada al servidor compatible y al rol %s (historial %s)",
+  async (role, history, enabled) => {
+    mountList("", role, "NONE", [
+      history ? { ...existing, retiredQuestionIds: [] } : existing,
+    ]);
+    await screen.findByText(existing.label);
+    const button = screen.queryByRole("button", {
+      name: "Administrar preguntas",
+    });
+    expect(Boolean(button)).toBe(enabled);
+  },
+);
+it("al reintentar tras perder la respuesta se confirma el mismo cambio con el mismo identificador", async () => {
+  const user = userEvent.setup();
+  mountList("", "ANALYST", "NONE", [{ ...existing, retiredQuestionIds: [] }]);
+  const open = await screen.findByRole("button", {
+    name: "Administrar preguntas",
+  });
+  const request = vi.mocked(apiModule.api);
+  const original = request.getMockImplementation()!;
+  const counts = { activeBefore: 1, activeAfter: 0, historicalAfter: 1 };
+  const attempts: unknown[] = [];
+  request.mockImplementation((async (key, params, input) => {
+    if (key === "previewInvitationQuestions")
+      return {
+        counts,
+        previewHash: "a".repeat(64),
+        added: [],
+        reactivated: [],
+        unchanged: [],
+        removed: [
+          {
+            questionId: existing.questionIds[0],
+            hasDraft: true,
+            hasSubmission: true,
+          },
+        ],
+      };
+    if (key === "confirmInvitationQuestions") {
+      attempts.push(input);
+      if (attempts.length === 1) throw new Error("Se perdió la conexión");
+      return { counts };
+    }
+    return original(key, params, input);
+  }) as typeof apiModule.api);
+  await user.click(open);
+  const group = await screen.findByRole("group", {
+    name: "Preguntas actuales",
+  });
+  await user.click(within(group).getByRole("checkbox"));
+  await user.click(screen.getByRole("button", { name: "Vista previa" }));
+  const confirm = await screen.findByRole("button", {
+    name: "Confirmar cambios",
+  });
+  expect(screen.getByText(/Tiene un borrador/)).toBeVisible();
+  expect(screen.getByText(/Tiene una respuesta enviada/)).toBeVisible();
+  await user.click(confirm);
+  await screen.findByText("Se perdió la conexión");
+  await user.click(confirm);
+  await screen.findByText(/Preguntas actualizadas/);
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0]).toMatchObject({ requestId: expect.any(String) });
+  expect(attempts[1]).toEqual(attempts[0]);
+});

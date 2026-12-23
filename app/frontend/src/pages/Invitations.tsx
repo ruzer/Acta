@@ -1,3 +1,5 @@
+import { InvitationPicker, matchingQuestions } from "./InvitationPicker";
+import { ManageInvitation } from "./ManageInvitation";
 import { StatusChip } from "../ui/semantic";
 import { ParticipantIcon } from "./ParticipantIcon";
 import { ProjectWorkbench } from "./ProjectWorkbench";
@@ -143,17 +145,7 @@ export function CreateInvitation({
     ? questions.filter((q) => selection.has(q.id))
     : questions;
   const candidates = questions.filter((q) => q.publication === "PUBLISHED");
-  const query = search
-    .toLocaleLowerCase()
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "");
-  const visible = candidates.filter((q) =>
-    `${q.externalId} ${q.title} ${q.question}`
-      .toLocaleLowerCase()
-      .normalize("NFD")
-      .replace(/\p{Diacritic}/gu, "")
-      .includes(query),
-  );
+  const visible = matchingQuestions(candidates, search);
   const validScope =
     selectedQuestions.length > 0 &&
     selectedQuestions.length <= 500 &&
@@ -376,30 +368,13 @@ export function CreateInvitation({
                       Limpiar selección
                     </Button>
                   </div>
-                  <div
-                    className="next-invitation-question-picker"
-                    role="group"
-                    aria-label="Preguntas disponibles"
-                  >
-                    {visible.map((q) => (
-                      <Checkbox
-                        key={q.id}
-                        label={`${q.externalId} · ${q.question}`}
-                        checked={selection.has(q.id)}
-                        onChange={(e) =>
-                          setSelection((previous) => {
-                            const next = new Set(previous);
-                            if (e.target.checked) next.add(q.id);
-                            else next.delete(q.id);
-                            return next;
-                          })
-                        }
-                      />
-                    ))}
-                    {!visible.length && (
-                      <p>No hay preguntas publicadas para este filtro.</p>
-                    )}
-                  </div>
+                  <InvitationPicker
+                    key={search}
+                    questions={visible}
+                    label="Preguntas disponibles"
+                    selection={selection}
+                    setSelection={setSelection}
+                  />
                   {selectedQuestions.some((q) => !visible.includes(q)) && (
                     <p className="hint">
                       {
@@ -631,6 +606,8 @@ export function Invitations() {
   const admin = project?.role === "ADMIN";
   const canCreate =
     project?.lifecycle === "ACTIVE" && (admin || project?.role === "ANALYST");
+  const [editing, setEditing] = useState<InvitationView>();
+  const [saved, setSaved] = useState("");
   const [creating, setCreating] = useState(false);
   const createTrigger = useRef<HTMLButtonElement>(null);
   const questionnaire = useQuery({
@@ -675,6 +652,7 @@ export function Invitations() {
         </p>
       </details>
       {error && <Alert error>{error}</Alert>}
+      {saved && <Alert>{saved}</Alert>}
       <div className="ac-list-toolbar">
         <Select
           label="Vigencia"
@@ -782,6 +760,17 @@ export function Invitations() {
                 </dl>
                 {row.status !== "REVOKED" && (
                   <div className="actions">
+                    {canCreate && row.retiredQuestionIds !== undefined && (
+                      <Button
+                        tone="secondary"
+                        onClick={() => {
+                          setSaved("");
+                          setEditing(row);
+                        }}
+                      >
+                        Administrar preguntas
+                      </Button>
+                    )}
                     <Button
                       tone="secondary"
                       onClick={() => setCommand({ kind: "renew", row })}
@@ -869,6 +858,18 @@ export function Invitations() {
             }}
           />
         </details>
+      )}
+      {editing && canCreate && (
+        <ManageInvitation
+          projectId={projectId}
+          initial={editing}
+          onClose={() => setEditing(undefined)}
+          onSaved={(message) => {
+            setEditing(undefined);
+            setSaved(message);
+            void rows.refetch();
+          }}
+        />
       )}
       {creating &&
         (questionnaire.isPending ? (
