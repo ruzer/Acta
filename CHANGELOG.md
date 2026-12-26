@@ -6,7 +6,9 @@ La historia pública comienza con Acta. No se reconstruyen releases ni fechas de
 
 ## [Unreleased]
 
-Sin cambios adicionales por anunciar.
+### Changed
+
+- **Dependencias e imágenes de Acta.** Se actualizan NestJS a 12.7.4 y cuatro herramientas de desarrollo. El servidor, la interfaz, el almacenamiento y la inicialización de secretos usan Node 26.15.1. Así, al instalar con Compose también se descarga la imagen que necesitan los respaldos. La compilación y la revisión del almacenamiento usan la misma imagen actualizada de Go 1.27.5.
 
 ## [0.13.0] - 2026-12-23
 
