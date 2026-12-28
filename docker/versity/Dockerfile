@@ -1,7 +1,7 @@
 # Official Versity Gateway v1.11.0 (Apache-2.0), only go.mod and go.sum patched.
 # Pin the Go security update by digest and the release source by verified commit.
 # Keep this stage identical in app/backend/Dockerfile so the build cache is shared.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS versitygw-build
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS versitygw-build
 ARG VERSITYGW_COMMIT=e42ae7ab8107201e64e52ee024824e8cab3683b3
 WORKDIR /src
 RUN git init -q . \
@@ -17,7 +17,7 @@ RUN go mod verify \
     && go build -trimpath -buildvcs=false \
        -ldflags "-X=main.Build=${VERSITYGW_COMMIT} -X=main.BuildTime=2026-11-06T22:51:18Z -X=main.Version=v1.11.0" \
        -o /out/versitygw
-FROM node:26.15.0-bookworm-slim
+FROM node:26.15.1-bookworm-slim
 COPY --from=versitygw-build /out/versitygw /usr/local/bin/versitygw
 COPY docker/versity/UPSTREAM-LICENSE docker/versity/UPSTREAM-NOTICE docker/versity/UPSTREAM-MODIFICATIONS /usr/share/licenses/versitygw/
 COPY docker/versity/start.mjs /opt/start.mjs
