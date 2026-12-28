@@ -7,9 +7,9 @@ Inventario reproducible de dependencias npm declaradas en `package-lock.json`. R
 | @aws-sdk/client-s3 | 3.1189.0 | Apache-2.0 |
 | @axe-core/playwright | 4.14.0 | MPL-2.0 |
 | @eslint/js | 10.0.1 | MIT |
-| @nestjs/common | 12.7.4 | MIT |
-| @nestjs/core | 12.7.4 | MIT |
-| @nestjs/platform-express | 12.7.4 | MIT |
+| @nestjs/common | 12.7.6 | MIT |
+| @nestjs/core | 12.7.6 | MIT |
+| @nestjs/platform-express | 12.7.6 | MIT |
 | @playwright/test | 1.66.0 | Apache-2.0 |
 | @prisma/adapter-pg | 7.10.1 | Apache-2.0 |
 | @prisma/client | 7.10.1 | Apache-2.0 |

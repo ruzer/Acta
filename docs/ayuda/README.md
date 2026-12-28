@@ -1,6 +1,6 @@
 # Centro de ayuda de Acta
 
-Referencia de código de la candidata v0.13.0, revisión del 2026-12-23.
+Referencia de código de [Acta v0.13.0](https://github.com/ruzer/Acta/releases/tag/v0.13.0), publicada el 24 de diciembre de 2026 (commit `427b541`).
 En [Equipo y accesos](../PROJECT-ADMINISTRATION.md#actualizar-el-acceso-al-proyecto)
 puedes buscar cuentas. Para [cambiar preguntas de una invitación](../EXTERNAL-INVITATIONS.md#cambiar-preguntas-sin-enviar-otro-enlace)
 usa **Administrar preguntas**. El progreso se calcula sobre las preguntas actuales.
